@@ -1,6 +1,6 @@
 # Visual realism plan for SH 249 at Spring Cypress Road
 
-**Next up is Phase 0, the desktop baseline.** No rendering work has started. This document is the shared record for future chats on the `visual-realism` branch. The starting viewer is commit `cd93e40`.
+**Next up is Phase 1, daylight contact shadows, reflections and color.** The [desktop baseline](#phase-log) is complete. This document is the shared record for future chats on the `visual-realism` branch. The starting viewer is commit `cd93e40`.
 
 Our goal is a convincing view of this Harris County intersection from a driver's seat or a sidewalk. Someone comparing the TxDOT layouts should be able to attribute each difference to the project. Start with dry daylight. A good result should hold up when the camera moves, the divider slides and the traffic demo is off.
 
@@ -15,8 +15,8 @@ Our goal is a convincing view of this Harris County intersection from a driver's
 
 | Phase | Deliverable | Status |
 |---|---|---|
-| 0 | Reproducible desktop baseline | Ready |
-| 1 | Daylight contact shadows, reflections and color | Planned |
+| 0 | Reproducible desktop baseline | Complete |
+| 1 | Daylight contact shadows, reflections and color | Ready |
 | 2 | Concrete, markings and hardware finishes | Planned |
 | 3 | Grass, embankments and tree depth | Planned |
 | 4 | Roadside buildings, lots and distant approaches | Planned |
@@ -158,6 +158,80 @@ Add the newest entry first. Summarize findings here so a new checkout can reprod
 - Checks passed, failures, unresolved risks and any deferred work
 - Next concrete action and phase
 ```
+
+### Phase 0 — Desktop baseline · 2026-12-17 · Complete
+
+The production baseline is `visual-realism` at `1cd4741`. Only this plan differed from viewer revision `cd93e40`. The renderer, plan data, lighting maps, tests and gallery remain unchanged. The updated [review runner](scripts/visual-review.mjs) now captures both WB layouts, the 35% and 65% splits, Existing at Pole A, both photo overlays, Opening, dry and damp Low sun, Changes and sheet 40. Use the updated runner with that baseline build to recreate these views.
+
+#### Reproduce the captures
+
+Build and export in WSL with Node 22.17.0 and Python 3.11.13 (pyproj 3.7.2). Serve locally and run the four tasks in order from a second WSL shell in the same checkout. Use a fresh label in place of `p0-base` for a new comparison. Windows Node 23.5.0 ran Playwright 1.66.0 against native Chrome. For other setups see [Desktop review](#desktop-review).
+
+```sh
+npm run check
+npm run build
+npm run export
+wc -c dist/index.html dist/assets/*
+npm run preview -- --host 127.0.0.1 --port 5188 --strictPort
+```
+
+```sh
+export WSLENV="${WSLENV:+$WSLENV:}REVIEW_CHANNEL:REVIEW_PORT"
+export REVIEW_CHANNEL=chrome REVIEW_PORT=5188
+for task in bench traffic frames motion; do
+  "/mnt/c/Program Files/nodejs/node.exe" scripts/visual-review.mjs p0-base "$task" || break
+done
+```
+
+#### Hardware measurements
+
+Intel Core i7-9700K at 3.60 GHz, NVIDIA GeForce GTX 1060 6 GB via ANGLE Direct3D 11, headless Chrome 159.0.8154.59, 1480 × 860 at scale 1. All timings below used the GPU. Each load used a fresh browser context in the same browser process against the local preview server. The first load of each view was the slowest.
+
+| Cold load | Controls enabled, ms | Detail observed, ms | Median controls / detail, ms |
+|---|---|---|---|
+| Overview | 5,823 / 2,878 / 2,820 | 5,818 / 2,940 / 2,897 | 2,878 / 2,940 |
+| WB stop | 4,630 / 2,759 / 3,132 | 8,309 / 3,724 / 4,100 | 3,132 / 4,100 |
+
+Both clocks start at navigation. The runner observes the enabled buttons and a render with the shaft map and reflections independently. WB also waits for the sky and aggregate. All three WB samples showed foliage and bridge daylight. Overview transferred **726,782 bytes** each time by browser Resource Timing. The complete web build was **21,095,597 bytes** on disk for `index.html` and all 25 assets, including optional layers and traffic. The standalone `SH249.html` was **5,659,760 bytes**. The web total excludes separate downloads and credits.
+
+Each motion run samples about ten seconds of intervals between animation callbacks that drew the scene. A split frame counts once. The walk timing covers only the first ten seconds. The separate `motion` capture steps through all 16 seconds at half-second intervals and saves 13 WB pan frames.
+
+| Run | Samples | Median ms | p95 ms | Max ms |
+|---|---:|---:|---:|---:|
+| WB pan | 394 | 19.2 | 52.6 | 81.4 |
+| WB divider | 461 | 17.4 | 46.2 | 76.3 |
+| Island walk | 424 | 21.0 | 47.8 | 75.3 |
+| WB demo | 368 | 22.4 | 49.3 | 353.5 |
+| Opening demo | 350 | 21.5 | 54.7 | 119.7 |
+| Traffic task, WB first / repeat | 445 / 574 | 17.5 / 16.7 | 45.8 / 24.5 | 279.0 / 65.4 |
+| Traffic task, Opening first / repeat | 428 / 318 | 18.1 / 29.5 | 47.3 / 49.5 | 105.6 / 93.7 |
+
+The paired runs reuse loaded actors at the same clock offset per view. Opening starts 25 s into the example. WB showed a pronounced first-play pause. Opening's repeat median was slower despite a smaller maximum. Repeat paired runs before attributing differences to a rendering change. One machine does not establish a minimum GPU or a quality default.
+
+#### Visual findings
+
+The review covered the [gallery](README.md), [both local photos](SOURCE_DATA.md#inputs) and all 70 frames in the ignored `visual-review/p0-base/` directory. The 24 PNGs include 22 full desktop views and two model renders at the calibrated 1920 × 960 photo size. The 33 walk and 13 pan frames show the 1480 × 735 canvas. Traffic stayed off throughout these captures.
+
+| View | What stands out |
+|---|---|
+| [Channel](docs/images/channel.jpg) and walk at 8–10 s | The curb edge and mast foot already have dark bands. Soft patches extend past the square pedestal bases, especially on the left. |
+| [Crosswalk](docs/images/walk.jpg) and [NB walk](docs/images/northbound.jpg) | Fine grain gives way to broad, even pavement between the crossing bars. At NB walk the bank on the right has a straight toe and a sharply divided green face. |
+| [Pole A](docs/images/proposed.jpg) and [WB stop](docs/images/driver.jpg) | The arm has a smooth sky highlight with little local variation. Blank wall panels and the sparse frontage make the road feel unusually open in both layouts. |
+| NB and SB stops | The NB tree rows frame a pale gap. At SB the isolated storefront and low horizon leave little depth beyond the signals. |
+| EB stop and Opening | The beams are distinct against the exit. The shaded road at Opening is already very dark, with little margin for extra contact shading. |
+| Existing at both photo poses | The southbound photo includes the soffit where the model shows sky. The known camera offset limits this comparison. The northbound photo has overlapping poles, wires and roadside objects along the right verge. Keep the plan geometry fixed. |
+
+The 160 × 60 px WB patch starting at (620, 680) matched pixel for pixel across Existing, Proposed and both split positions. Preserve this check from [the browser suite](tests/preview.spec.ts). Low sun already produces a broad pavement highlight. Damp adds distinct reflections. Night retains the red indications, and Changes, sheet 40 and the photo overlays remain readable.
+
+#### Verification
+
+`npm run check`, `npm run build` and `npm run export` passed, including the network-disabled HTML check, both GLBs and the KMZ. Vite warned about the existing main chunk size. A second production build after the runner edits matched the original web files byte for byte.
+
+All 33 tests passed with `npm test -- --workers=1` using native Chrome through a local Playwright connection, including movement and automated mobile coverage. After resolving a local connection issue, the full run stopped after 21 passes. The remaining 12 passed in a separate run. No test or viewer settings changed in the repository. No geometry changed, so the PDF audit was unnecessary.
+
+#### Phase 1 handoff
+
+Keep dry daylight and fixed exposure as the control. Start with short-range contact shading on Channel's pedestal feet and compare walk frames 016 and 020 against the existing mast and curb shadows. Check EB stop and Opening for loss of shadow detail and both divider positions for bleed before tuning strength. Test local reflections separately on Pole A, then assess color with the signal lenses and signs in view. Leave the traffic pause for Phase 6.
 
 ### Planning — Ready for Phase 0
 

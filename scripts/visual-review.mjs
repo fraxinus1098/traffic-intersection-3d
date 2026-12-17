@@ -256,12 +256,7 @@ async function lightingMotion() {
     console.log(name, report.runs[name]);
   }
   await toggle("Low sun");
-  if (assets.some((file) => file.startsWith("rocky-ridge-")))
-    await page.waitForFunction(() =>
-      window.frame.scene.children.some((o) =>
-        o.material?.uniforms?.radiance?.value.image.src.includes("rocky-ridge"),
-      ),
-    );
+  await waitForLowSun(page);
   await run("opening", "pan");
   await page.keyboard.press("r");
   await toggle("Damp pavement");
@@ -407,8 +402,16 @@ async function frames(page) {
   await capture(page, "channel");
   await click(page, "Driver");
   await capture(page, "wb");
+  await click(page, "existing");
+  await capture(page, "wb-existing");
   await click(page, "Compare");
   await capture(page, "compare");
+  const divider = page.getByLabel("Comparison divider");
+  for (const position of ["35", "65"]) {
+    await divider.fill(position);
+    await capture(page, "compare-" + position);
+  }
+  await divider.fill("50");
   await click(page, "proposed");
   for (const [name, button, more] of [
     ["crosswalk", "Pedestrian"],
@@ -429,6 +432,7 @@ async function frames(page) {
   await tool(page, "Night");
   await click(page, "Tools");
   await click(page, "existing");
+  await capture(page, "pole-existing");
   for (const id of ["1503912631573961", "28581715364843976"]) {
     // Exit photo restores the last street preset, including its shadow map.
     if (id === "28581715364843976") {
@@ -439,6 +443,10 @@ async function frames(page) {
     // exit the photo tool to restore all base meshes and remove its mask.
     await click(page, "Tools");
     await page.getByLabel("Street photo").selectOption(id);
+    await page.waitForFunction(
+      () => window.frame.scene.background.image?.width,
+    );
+    await capture(page, "photo-" + id);
     await page.evaluate(() => {
       window.photoCamera = window.frame.camera.clone();
     });
@@ -465,6 +473,49 @@ async function frames(page) {
     );
     console.log(id);
   }
+}
+
+async function waitForLowSun(page) {
+  if (assets.some((file) => file.startsWith("rocky-ridge-")))
+    await page.waitForFunction(() =>
+      window.frame.scene.children.some((o) =>
+        o.material?.uniforms?.radiance?.value.image.src.includes("rocky-ridge"),
+      ),
+    );
+}
+
+// Start from a shared bridge pose so the walk and pan keep their own camera.
+async function referenceFrames() {
+  const page = await open(
+    "EB stop",
+    "&pose=-6,1.6,-6,-37,4,-9,1&opacity=0.52",
+    streetDetail,
+  );
+  await capture(page, "opening");
+  await click(page, "Driver");
+  await tool(page, "Low sun");
+  await waitForLowSun(page);
+  await click(page, "Close tools");
+  await capture(page, "wb-low");
+  await tool(page, "Damp pavement");
+  await click(page, "Close tools");
+  await capture(page, "wb-damp");
+  await tool(page, "Low sun");
+  await click(page, "Close tools");
+
+  await click(page, "Southbound");
+  await click(page, "changes");
+  await capture(page, "changes");
+  await click(page, "Tools");
+  await page.getByLabel("Plan overlay").selectOption("40");
+  await page.waitForFunction(
+    () =>
+      window.frame.scene.getObjectByName("review/sheet/40")?.material.map.image
+        ?.width,
+  );
+  await click(page, "Close tools");
+  await capture(page, "sheet-40");
+  await page.close();
 }
 
 // Step the real walk clock. Save evenly spaced frames regardless of GPU speed.
@@ -717,6 +768,7 @@ try {
     if (task === "all") await click(page, "proposed");
     if (["all", "motion"].includes(task)) await motion(page);
     await page.close();
+    if (["all", "frames"].includes(task)) await referenceFrames();
   }
   if (errors.length) throw Error(errors.join("\n"));
 } finally {
