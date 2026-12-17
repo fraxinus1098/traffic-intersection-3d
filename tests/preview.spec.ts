@@ -1399,6 +1399,116 @@ test("bridge daylight is shared in Compare and falls back without the field", as
   });
 });
 
+test("contact shadows follow the individual bases in each layout", async ({
+  page,
+}) => {
+  await openPoleA(page);
+  const footprints = await page.evaluate(() => {
+    const { scene } = window.frame;
+    return ["existing", "proposed"].map((mode) => {
+      const mesh = scene.getObjectByName(
+        mode + "/shading/bases",
+      ) as InstancedMesh;
+      const shape = mesh.geometry.getAttribute("footprint");
+      const matrix = mesh.matrix.clone();
+      const result = [];
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, matrix);
+        const width = 2 * shape.getX(i);
+        result.push({
+          widthFt: +(width / 0.3048).toFixed(2),
+          round: !!shape.getY(i),
+          margin: +(matrix.elements[0] - width).toFixed(2),
+        });
+      }
+      let pedestals = 0;
+      scene.traverse((o) => {
+        if (o.name.startsWith(mode + "/pedestal/")) pedestals++;
+      });
+      return { result, pedestals };
+    });
+  });
+  for (const [index, { result, pedestals }] of footprints.entries()) {
+    expect(result.filter((f) => f.round)).toEqual(
+      Array(index ? 6 : 4).fill({ widthFt: 4, round: true, margin: 0.56 }),
+    );
+    // Each side includes its controller and the shared hub. The battery
+    // backup sits on the controller slab and must not add a second shadow.
+    expect(result.filter((f) => !f.round)).toEqual([
+      ...Array(pedestals).fill({ widthFt: 1.45, round: false, margin: 0.56 }),
+      ...Array(2).fill({ widthFt: 6, round: false, margin: 0.56 }),
+    ]);
+  }
+});
+
+test("daylight reuses both local reflections and bypasses them without float targets", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  test.skip(
+    !["data/daylight/indirect.png", "data/crossing/kloofendal.webp"].every(
+      (name) => existsSync(name),
+    ),
+    "Optional daylight pack absent",
+  );
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/?view=Channel&layout=split");
+  const inspect = () =>
+    page.evaluate(() => {
+      if (!window.frame) return;
+      const { renderer, scene } = window.frame;
+      if (!scene.getObjectByName("illustrative/shared/trim")) return;
+      const pole = scene.getObjectByName("proposed/pole/A")!;
+      const steel = pole.children
+        .map(
+          (o) => (o as Mesh).material as import("three").MeshStandardMaterial,
+        )
+        .find((m) => m?.customProgramCacheKey().includes("/daylight/OBJECT"));
+      if (!steel) return;
+      const { uniforms } = renderer.properties.get(steel) as {
+        uniforms?: Record<string, import("three").IUniform>;
+      };
+      if (!uniforms?.bridgeLight) return;
+      return {
+        sky: !!steel.envMap,
+        active: !!uniforms.localActive?.value,
+        ids: [uniforms.localWest, uniforms.localEast].map(
+          (u) => u?.value?.uuid ?? null,
+        ),
+        exposure: renderer.toneMappingExposure,
+      };
+    });
+  await expect
+    .poll(inspect, { timeout: 30000 })
+    .toMatchObject({ active: true, sky: true, exposure: 0.98 });
+  const first = (await inspect())!;
+  expect(first.ids.every(Boolean)).toBe(true);
+  expect(first.ids[0]).not.toEqual(first.ids[1]);
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await page.getByLabel("Comparison divider").fill("65");
+  await click("More ▴");
+  await click("East crossing");
+  expect(await inspect()).toEqual(first);
+  await click("Tools");
+  await click("Low sun");
+  expect(await inspect()).toMatchObject({ active: false, ids: first.ids });
+  await click("Low sun");
+  expect(await inspect()).toEqual(first);
+  await page.addInitScript(() => {
+    const original = WebGL2RenderingContext.prototype.getExtension;
+    WebGL2RenderingContext.prototype.getExtension = function (name: string) {
+      return name === "EXT_color_buffer_float"
+        ? null
+        : original.call(this, name);
+    };
+  });
+  await page.goto("/?view=Channel&layout=split");
+  await expect
+    .poll(inspect, { timeout: 30000 })
+    .toEqual({ sky: false, active: false, ids: [null, null], exposure: 0.98 });
+});
+
 test("near shadows cache each layout and isolate moving traffic", async ({
   page,
 }) => {

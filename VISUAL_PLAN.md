@@ -1,6 +1,6 @@
 # Visual realism plan for SH 249 at Spring Cypress Road
 
-**Next up is Phase 1, daylight contact shadows, reflections and color.** The [desktop baseline](#phase-log) is complete. This document is the shared record for future chats on the `visual-realism` branch. The starting viewer is commit `cd93e40`.
+**Next up is Phase 2, pavement and hardware finishes.** The [Phase 1 review](#phase-log) is complete. Start with slab variation and joints in dry daylight. This document is the shared record for future chats on the `visual-realism` branch. The starting viewer is commit `cd93e40`.
 
 Our goal is a convincing view of this Harris County intersection from a driver's seat or a sidewalk. Someone comparing the TxDOT layouts should be able to attribute each difference to the project. Start with dry daylight. A good result should hold up when the camera moves, the divider slides and the traffic demo is off.
 
@@ -16,8 +16,8 @@ Our goal is a convincing view of this Harris County intersection from a driver's
 | Phase | Deliverable | Status |
 |---|---|---|
 | 0 | Reproducible desktop baseline | Complete |
-| 1 | Daylight contact shadows, reflections and color | Ready |
-| 2 | Concrete, markings and hardware finishes | Planned |
+| 1 | Daylight contact shadows, reflections and color | Complete |
+| 2 | Concrete, markings and hardware finishes | Ready |
 | 3 | Grass, embankments and tree depth | Planned |
 | 4 | Roadside buildings, lots and distant approaches | Planned |
 | 5 | Decision on real-time indirect light and quality settings | Planned |
@@ -158,6 +158,58 @@ Add the newest entry first. Summarize findings here so a new checkout can reprod
 - Checks passed, failures, unresolved risks and any deferred work
 - Next concrete action and phase
 ```
+
+### Phase 1 — Ground objects in daylight · 2026-12-17 · Complete
+
+Started at `d33bd8e` on `visual-realism` and compared with the Phase 0 production captures. The clearest change is on the island walk at 8 and 10 seconds. The new shading follows the corners of the pedestrian bases and stays tight to the circular mast foot. No plan positions, dimensions, paint, camera poses or lighting presets changed.
+
+#### Experiments and decisions
+
+| Trial | Visual finding and decision | Cost on the review GPU |
+|---|---|---|
+| Short-range screen-space ambient occlusion | **Drop.** A separate full-frame depth render per layout and 16 spiral samples out to about 0.32 m picked up the cabinet plinth. It also traced the already shaded Channel curb, ramp edges and raised paint. It did little to correct the round shadows under square bases or improve tyre contact. | Channel 2.4 → 2.7 ms per draw, Pole A 1.8 → 2.1 ms. One extra depth render per visible layout plus ground shader reads. |
+| Shaped equipment shadows | **Keep.** [Lighting](src/lighting.ts) measures distance to the modeled edge. [Roadside](src/roadside.ts) shares the slab sizes with the shader. A 0.28 m falloff replaces the broad patches. Each cabinet slab gets one shadow, including the shared hub. The backup shares the controller slab. | Still one instanced draw per layout. Two extra instances per layout, two floats per footprint, no screen buffer. Works in the standalone viewer. |
+| Filtered surroundings | **Keep.** [Two cached cubes](src/streetReflections.ts) break up the blue sky return on galvanized poles and vehicle glazing. Strongest on the walk and the sides of passing vehicles, subtle on the Pole A arm and distant EB hardware. The [receiver](src/daylight.glsl) keeps the existing underside reflection and fades the local component near the bridge centre. | Channel 2.0 → 2.0 ms, Pole A 1.4 → 1.5 ms. Two 128² × 6 RGBA8 captures with mipmaps use about 1 MiB of colour storage plus depth. Twelve face renders once on first eligible use. |
+| Warmer colour after ACES | **Drop.** Tested 5.5% more saturation, mild contrast and a warm RGB bias at fixed exposure. The shadowed road at Opening lost another 1–2 code values in blue and the sign whites warmed. Keep ACES at 0.98 in both daylight layouts. | Channel 2.4 → 2.5 ms, Pole A 1.8 → 1.7 ms. Within run variation. No additional render target. |
+
+For each variant, time 12 warm draws and a one-pixel readback, then divide by 12. The table reports the median of seven batches for ambient occlusion and colour and nine for reflections. The order alternated between batches. Compare within a row only. These local experiments used the same camera for each pair. They exclude presentation and initial capture. The rejected variants and timing hooks were removed. In three fresh contexts the 12 cube face submissions took 14.3, 9.3 and 6.1 ms total on the CPU, excluding setup and GPU completion. Switching layouts, moving the divider, visiting NB walk and toggling Night reused the pair.
+
+No screen-space pass ships. Both layouts see the same shared structures and tree envelopes. The cubes omit equipment and traffic. They approximate distance and can misplace reflections close to an object. The web viewer skips them in Changes, overhead, photos, Low sun and Night, or without the HDR sky, daylight field or float target support. The existing damp road cameras remain separate. See [shading assumptions](ASSUMPTIONS.md#bridge-daylight-volume).
+
+#### Desktop evidence
+
+Use the [Phase 0 setup](#reproduce-the-captures) with a fresh label. Build the probe first if regenerating the maps. For this run the probe preview used port 5189 and the production preview used 5188. With the matching `REVIEW_PORT` and `REVIEW_CHANNEL=chrome` in Windows Node, the review commands were as follows.
+
+```sh
+node scripts/visual-review.mjs p1-maps bake
+# After checking and accepting pass 2 and shafts, rebuild and export in WSL.
+node scripts/visual-review.mjs p1-final bench
+node scripts/visual-review.mjs p1-final frames
+node scripts/visual-review.mjs p1-final motion
+node scripts/gallery.mjs overview existing proposed changes walk night plan driver channel northbound sunset traffic
+```
+
+Reviewed all 24 stills, 33 walk frames and 13 pan frames at the Phase 0 desktop settings. Compare walk frames 016 and 020 for the reduced spread. For a close cabinet check use `?view=EB+stop&pose=12,1.6,-13,7,1.1,-18,1&labels=off`. At [Pole A](docs/images/proposed.jpg) the legends remained readable. Red indication samples at Pole A and EB stop matched Phase 0. The 600 × 90 px road sample at (350, 640) in Opening also matched. No visible halo or moving seam appeared in Channel at 35% and 65%. The WB patch matched exactly across both layouts and both divider positions. The two photo overlays matched Phase 0 pixel for pixel. Changes, sheet 40 and Night retained legible equipment. Low sun and damp WB differences were confined to the band around the bases.
+
+Same i7-9700K, GTX 1060 6 GB, ANGLE D3D11 and Chrome 159.0.8154.59 as Phase 0, 1480 × 860 at scale 1. Median controls / detail over three fresh loads were 1,445 / 1,501 ms for Overview and 1,473 / 2,043 ms for WB. Overview transferred 729,185 bytes (+2,403). The full web build occupied 21,101,716 bytes (+6,119) and the standalone HTML 5,660,931 bytes (+1,171). No added asset requests.
+
+| Ten-second sample | Frames | Median ms | p95 ms | Max ms |
+|---|---:|---:|---:|---:|
+| WB pan | 601 | 16.7 | 17.1 | 17.7 |
+| WB divider | 601 | 16.7 | 16.8 | 18.1 |
+| Island walk | 601 | 16.7 | 17.2 | 18.2 |
+| WB demo | 566 | 16.7 | 17.3 | 313.6 |
+| Opening demo | 590 | 16.7 | 17.2 | 107.9 |
+
+Frame intervals clustered around the display refresh period. Cold loads and the timing spread differed substantially from Phase 0. These runs cannot establish a speedup or a minimum GPU. The first traffic pause remains for Phase 6.
+
+#### Verification and Phase 2 handoff
+
+`npm run check`, `npm run build` and `npm run export` passed. Vite repeated its main chunk size warning. All 35 tests passed via native Chrome and a local Playwright connection, including movement, automated mobile coverage and two new tests for contact dimensions, reflection reuse and the no-float fallback. The process running `npm test -- --workers=1` received SIGTERM after 28 passes. A second run of the seven remaining tests passed. The follow-up `python3 scripts/check.py --pdf` verified 12 arm tips and 34 heads. Reviewed the generated equipment, curb, ramp and pad overlays. The shadow widths reuse the existing model dimensions and add no plan measurements.
+
+Regenerated both maps because [lighting.ts](src/lighting.ts) is a pinned input. Reviewed all three passes and the shaft atlas. The two-bounce field and shaft PNGs matched the accepted SHA-256 hashes exactly. Only the input manifests changed. The offline network check, both GLBs and KMZ passed. The gallery now shows the accepted treatment. The unchanged street-photo screenshot retains its credits.
+
+Start Phase 2 with WB stop and both crossings in dry daylight. The fine grain still gives way to broad uniform areas between bars. Try small deterministic differences between pours and narrow sealant along existing joints in [finishes.ts](src/finishes.ts) and [crossing-concrete.glsl](src/crossing-concrete.glsl). Check the same WB patch and the island through Compare before adding repairs. Keep the new contact edges as the control when testing zinc and foundation wear. Inspect Low sun and damp for glare before considering another scan. Keep wear illustrative and preserve paint, ramps, pads and curb geometry.
 
 ### Phase 0 — Desktop baseline · 2026-12-17 · Complete
 

@@ -250,7 +250,7 @@ export function crossing(
         lots.update(preset, sky.uniforms.sunDir.value);
     }
     if (dome && indirect) {
-      field = daylight(site, indirect);
+      field = daylight(site, indirect, renderer);
       maps.push(field.atlas, field.centres);
       if (actors) field.traffic(actors);
     }
@@ -273,7 +273,7 @@ export function crossing(
       trim?.(street && !changes);
       const day = street && preset === "day" && site.mainlanes.visible;
       shadows?.prepare(eye, street && !changes, preset, actors);
-      field?.use(day);
+      field?.use(day, !changes);
     },
     traffic(group: T.Group) {
       actors = group;
@@ -304,6 +304,7 @@ export function crossing(
     dispose() {
       disposed = true;
       film.dispose();
+      field?.dispose();
       shadows?.dispose();
       for (const map of maps) map.dispose();
     },

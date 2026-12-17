@@ -6,6 +6,9 @@ import north from "../data/northbound.json";
 import markings from "../data/markings.json";
 import type { Condition } from "./site";
 
+export const pedestalWidthFt = 1.45,
+  cabinetWidthFt = 6;
+
 type Phase = Condition | "shared";
 const colors = {
   black: "#262b30",
@@ -178,7 +181,7 @@ export function roadside(phase: Phase, steel: T.MeshStandardMaterial) {
       marker((p.mast ? "mast-ped/" : "pedestal/") + p.id, p.xyFt);
       if (!p.mast) {
         anchor("steel", 0.39, 10, -1, 5.5);
-        anchor("slab", 1.45, 1, 1.45, 0.5);
+        anchor("slab", pedestalWidthFt, 1, pedestalWidthFt, 0.5);
         anchor("lid", 0.5, 0.13, -1, 10.5);
       }
       for (const [i, deg] of p.facingDeg.entries()) {
@@ -279,7 +282,14 @@ export function roadside(phase: Phase, steel: T.MeshStandardMaterial) {
     marker("cabinet/" + c.id, c.xyFt);
     const part = place(c.xyFt),
       battery = c.id.includes("BBU");
-    if (!battery) part("slab", 6, proposed ? 2 : 1, 6, proposed ? 1 : 0.5);
+    if (!battery)
+      part(
+        "slab",
+        cabinetWidthFt,
+        proposed ? 2 : 1,
+        cabinetWidthFt,
+        proposed ? 1 : 0.5,
+      );
     part(
       "steel",
       battery ? 1.5 : 4,

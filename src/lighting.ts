@@ -1,5 +1,6 @@
 import { columnLighting } from "./bounce";
 import * as T from "three";
+import { pedestalWidthFt, cabinetWidthFt } from "./roadside";
 import { roadFt } from "./finishes";
 import survey from "../data/trees.json";
 import profile from "../data/bridge.json";
@@ -310,22 +311,12 @@ export function contacts(site: Awaited<ReturnType<typeof loadSite>>) {
   const plane = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const down = new T.Raycaster(undefined, new T.Vector3(0, -1, 0));
   const grass = site.base.getObjectByName("shared/grass")!;
-  function batch(
-    mode: Condition,
-    bases: { pos: T.Vector3; widthFt: number }[],
-  ) {
+  function surfaceHeight(mode: Condition, pos: T.Vector3) {
     const surface = [grass, site[mode].getObjectByName(mode + "/curb")!];
-    const mesh = new T.InstancedMesh(plane, material, bases.length);
-    for (const [i, { pos, widthFt }] of bases.entries()) {
-      down.ray.origin.copy(pos).y = 1;
-      pos.y = (down.intersectObjects(surface)[0]?.point.y ?? 0) + 0.002;
-      const size = widthFt * 0.3048 * 2.5;
-      mesh.setMatrixAt(
-        i,
-        new T.Matrix4().makeScale(size, 1, size).setPosition(pos),
-      );
-    }
-    return mesh;
+    const walk = site[mode].getObjectByName(mode + "/walk");
+    if (walk) surface.push(walk);
+    down.ray.origin.copy(pos).y = 1;
+    return (down.intersectObjects(surface)[0]?.point.y ?? 0) + 0.002;
   }
   const treeShade = new T.InstancedMesh(plane, material, survey.trees.length);
   treeShade.name = "illustrative/trees/shade";
@@ -345,6 +336,33 @@ export function contacts(site: Awaited<ReturnType<typeof loadSite>>) {
     );
   }
   site.backdrop.add(treeShade);
+  // Measure contact from the perimeter, so a large mast foundation does
+  // not get a wider penumbra than a small square pedestrian pedestal.
+  const contact = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+    vertexShader: `
+      attribute vec2 footprint;
+      varying vec2 delta, shape;
+      void main(){
+        shape = footprint;
+        delta = position.xz * instanceMatrix[0].x;
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position,1.);
+      }`,
+    fragmentShader: `
+      varying vec2 delta, shape;
+      void main(){
+        float r = shape.x;
+        float gap = shape.y > .5 ? length(delta)-r : length(max(abs(delta)-r,vec2(0.)));
+        float d = max(0.,gap);
+        float shade = .39*exp(-d*23.)+.17*(1.-smoothstep(0.,.28,d));
+        gl_FragColor = vec4(.007,.010,.014,shade);
+        #include <colorspace_fragment>
+      }`,
+  });
   const foundations = [];
   for (const mode of ["existing", "proposed"] as const) {
     const bases = site.pins
@@ -352,23 +370,57 @@ export function contacts(site: Awaited<ReturnType<typeof loadSite>>) {
       .map(({ pole }) => ({
         pos: point(pole.xy, 0),
         widthFt: south.foundationDiameterIn / 12,
+        round: true,
       }));
-    site.hardware[mode].traverse((obj) => {
-      if (obj.name.startsWith(mode + "/pedestal/"))
-        bases.push({
-          pos: obj.getWorldPosition(new T.Vector3()),
-          widthFt: 1.8,
-        });
-    });
-    const mesh = batch(mode, bases);
+    for (const root of [site.hardware[mode], site.base]) {
+      root.traverse((obj) => {
+        const pedestal = obj.name.startsWith(mode + "/pedestal/");
+        const cabinet =
+          obj.name.includes("/cabinet/") && !obj.name.endsWith("BBU");
+        if (pedestal || cabinet)
+          bases.push({
+            pos: obj.getWorldPosition(new T.Vector3()),
+            widthFt: pedestal ? pedestalWidthFt : cabinetWidthFt,
+            round: false,
+          });
+      });
+    }
+    const geometry = plane.clone();
+    const mesh = new T.InstancedMesh(geometry, contact, bases.length);
+    const shapes = new T.InstancedBufferAttribute(
+      new Float32Array(bases.length * 2),
+      2,
+    );
+    geometry.setAttribute("footprint", shapes);
+    for (const [i, { pos, widthFt, round }] of bases.entries()) {
+      pos.y = surfaceHeight(mode, pos);
+      const width = widthFt * 0.3048;
+      shapes.setXY(i, width / 2, Number(round));
+      mesh.setMatrixAt(
+        i,
+        new T.Matrix4()
+          .makeScale(width + 0.56, 1, width + 0.56)
+          .setPosition(pos),
+      );
+    }
     mesh.name = mode + "/shading/bases";
+    mesh.raycast = () => {};
     foundations.push(mesh);
     site[mode].add(mesh);
   }
-  const columns = Object.values(profile.bentsFt).flatMap(({ columns }) =>
-    columns.map((xy) => ({ pos: point(xy, 0), widthFt: 4 })),
+  const columns = Object.values(profile.bentsFt).flatMap(
+    ({ columns }) => columns,
   );
-  const feet = batch("proposed", columns);
+  const feet = new T.InstancedMesh(plane, material, columns.length);
+  for (const [i, xy] of columns.entries()) {
+    const pos = point(xy, 0);
+    pos.y = surfaceHeight("proposed", pos);
+    const size = 4 * 0.3048 * 2.5;
+    feet.setMatrixAt(
+      i,
+      new T.Matrix4().makeScale(size, 1, size).setPosition(pos),
+    );
+  }
   feet.name = "shared/shading/columns";
   site.base.add(feet);
   // Exclude these flat decals from equipment occlusion checks.

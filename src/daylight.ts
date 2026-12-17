@@ -2,6 +2,7 @@ import * as T from "three";
 import type { loadSite } from "./site";
 import layout from "../data/daylight-grid.json";
 import profile from "../data/bridge.json";
+import { streetReflections } from "./streetReflections";
 import receiver from "./daylight.glsl?raw";
 
 export const [nx, ny, nz] = layout.resolution;
@@ -42,6 +43,7 @@ function columnCentres() {
 export function daylight(
   site: Awaited<ReturnType<typeof loadSite>>,
   source: HTMLImageElement,
+  renderer: T.WebGLRenderer,
 ) {
   const canvas = document.createElement("canvas");
   canvas.width = nx;
@@ -58,6 +60,7 @@ export function daylight(
   atlas.minFilter = atlas.magFilter = T.LinearFilter;
   atlas.needsUpdate = true;
 
+  const context = streetReflections(renderer, site);
   const centres = columnCentres();
   const feet = site.base.getObjectByName("shared/shading/columns")!;
   const active = { value: false };
@@ -98,8 +101,15 @@ export function daylight(
     material.onBeforeCompile = (shader, gl) => {
       previous.call(material, shader, gl);
       Object.assign(shader.uniforms, uniforms);
+      const local = context && kind === "OBJECT";
+      if (local) Object.assign(shader.uniforms, context.uniforms);
       shader.fragmentShader =
         `#define BRIDGE_${kind}
+        ${local ? "#define LOCAL_REFLECTIONS" : ""}
+        #ifdef LOCAL_REFLECTIONS
+          uniform samplerCube localWest, localEast;
+          uniform bool localActive;
+        #endif
         uniform bool bridgeActive;
         uniform highp sampler2D columnCentres;
         uniform highp sampler3D bridgeLight;
@@ -127,7 +137,11 @@ export function daylight(
   return {
     atlas,
     centres,
-    use(on: boolean) {
+    dispose() {
+      context?.dispose();
+    },
+    use(on: boolean, details: boolean) {
+      context?.use(on && details);
       active.value = on;
       feet.visible = site.mainlanes.visible && !on;
     },

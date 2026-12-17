@@ -8,10 +8,24 @@ if (bridgeActive) {
                * (1.-smoothstep(45., 56., abs(station)))
                * (1.-smoothstep(6.85, 7.12, p.y));
   #if defined(BRIDGE_OBJECT) && defined(USE_ENVMAP) && defined(ENVMAP_TYPE_PMREM)
+    vec3 ray = transformNormalByInverseViewMatrix(reflect(-geometryViewDir,geometryNormal),viewMatrix);
+    #ifdef LOCAL_REFLECTIONS
+      // Project the reflected height to a nominal 42 m horizon. Choose
+      // the junction by surface position, never by the camera or divider.
+      if(localActive && abs(ray.y)<.7){
+        vec3 direction = ray + vec3(0.,(p.y-3.)/42.,0.);
+        float lod = clamp(log2(64.*material.roughness*material.roughness),.5,6.);
+        vec4 context = p.x<0. ? textureLod(localWest,direction,lod) : textureLod(localEast,direction,lod);
+        float strength = .92*smoothstep(0.,16.,abs(p.x))*(1.-smoothstep(.48,.7,abs(ray.y)));
+        radiance += strength*(envMapIntensity*context.rgb-context.a*radiance);
+        #ifdef USE_CLEARCOAT
+          clearcoatRadiance += strength*(envMapIntensity*context.rgb-context.a*clearcoatRadiance);
+        #endif
+      }
+    #endif
     // Project the glossy reflection onto the underside. The filtered sky
     // stays visible through the openings. Widen the edge for rough finishes.
     if (p.y < 5.8 && abs(station) < 54.) {
-      vec3 ray = transformNormalByInverseViewMatrix(reflect(-geometryViewDir,geometryNormal),viewMatrix);
       float t = (5.8-p.y)/max(.02,ray.y);
       vec2 hit = p.xz+t*ray.xz;
       float side = halfSpan-abs(dot(hit-bridgeOrigin,bridgeAcross));
