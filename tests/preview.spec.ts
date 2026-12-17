@@ -242,17 +242,28 @@ test("curb texture follows height and shared pavement stays fixed in Compare", a
       .customProgramCacheKey()
       .includes("/streetSun");
   });
-  // Unpainted foreground across a panel joint, clear of equipment shadows.
-  const pavement = () =>
-    page.screenshot({ clip: { x: 620, y: 680, width: 160, height: 60 } });
-  const proposed = await pavement();
-  await select("existing");
-  expect((await pavement()).equals(proposed)).toBe(true);
-  await select("Compare");
-  for (const position of ["35", "65"]) {
-    await page.getByLabel("Comparison divider").fill(position);
+  async function checkPatch(
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+  ) {
+    const pavement = () => page.screenshot({ clip: { x, y, width, height } });
+    const proposed = await pavement();
+    await select("existing");
     expect((await pavement()).equals(proposed)).toBe(true);
+    await select("Compare");
+    for (const position of ["35", "65"]) {
+      await page.getByLabel("Comparison divider").fill(position);
+      expect((await pavement()).equals(proposed)).toBe(true);
+    }
   }
+  // WB joint, then the shared gutter and bars just below the changed island.
+  await checkPatch(620, 680, 160, 60);
+  await select("proposed");
+  await select("More ▴");
+  await select("Turn lane");
+  await checkPatch(560, 600, 360, 120);
 });
 
 function cameraButton(page: Page) {

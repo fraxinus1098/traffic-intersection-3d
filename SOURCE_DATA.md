@@ -88,6 +88,8 @@ These small residuals test transcription against the same plan vectors used to b
 
 ## Crossing textures
 
+The [street shader](src/crossing-concrete.glsl) derives slab variation, joint sealant and repair tones from the generated concrete tile coordinates and the aggregate below. Gutter deposits use the intersection of the existing and proposed curb masks. [Hardware finishes](src/streetDetails.ts) reuse the generated zinc map and the same aggregate for weathering. All of these finishes are [illustrative](ASSUMPTIONS.md#crossing-materials). They use no additional imagery or field records.
+
 The web edition uses [Kloofendal 38d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky) by Greg Zaal, with sky edits by Jarod Guest, and [Concrete Floor 01](https://polyhaven.com/a/concrete_floor_01) by Rob Tuytel. Both are [Poly Haven CC0 assets](https://polyhaven.com/license). These are illustrative materials, unrelated to site measurements. The sky appears in daylight and filtered reflections. The night preset uses its cloud pattern. The pavement treatment follows the eye across both junctions and the connecting road. The four example paths in `data/demo.json` supply illustrative wear directions. [Street detail](src/streetDetails.ts) also uses the same colour image on mast foundations, pedestal bases and cabinet slabs at both junctions. Cabinet trims, cable loops and joint bands are generated locally from the existing anchors and bridge profile. See [modeling assumptions](ASSUMPTIONS.md#street-shadows-and-equipment-detail). PNGs saved with the pack credit the artists. The standalone HTML, both GLBs and KMZ exclude the pack.
 
 | Original input | Download bytes | Local derivative in [data/crossing/](data/crossing/) | Bytes |

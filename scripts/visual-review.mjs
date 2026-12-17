@@ -399,20 +399,22 @@ async function capture(page, name) {
   console.log(name);
 }
 async function frames(page) {
-  await capture(page, "channel");
-  await click(page, "Driver");
-  await capture(page, "wb");
-  await click(page, "existing");
-  await capture(page, "wb-existing");
-  await click(page, "Compare");
-  await capture(page, "compare");
   const divider = page.getByLabel("Comparison divider");
-  for (const position of ["35", "65"]) {
-    await divider.fill(position);
-    await capture(page, "compare-" + position);
+  for (const view of ["channel", "wb"]) {
+    if (view === "wb") await click(page, "Driver");
+    await capture(page, view);
+    await click(page, "existing");
+    await capture(page, view + "-existing");
+    await click(page, "Compare");
+    const prefix = view === "wb" ? "compare" : view;
+    if (view === "wb") await capture(page, prefix);
+    for (const position of ["35", "65"]) {
+      await divider.fill(position);
+      await capture(page, prefix + "-" + position);
+    }
+    await divider.fill("50");
+    await click(page, "proposed");
   }
-  await divider.fill("50");
-  await click(page, "proposed");
   for (const [name, button, more] of [
     ["crosswalk", "Pedestrian"],
     ["eb", "Eastbound stop", true],
@@ -708,6 +710,7 @@ async function details(page) {
   await click(page, "More ▴");
   await click(page, "Eastbound stop");
   await save("east");
+  await save("cabinet", [12, 1.6, -13, 7, 1.1, -18, 1]);
   await save("bridge", bridge);
   await save("opening", opening);
   await click(page, "Pedestrian");

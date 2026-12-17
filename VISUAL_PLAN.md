@@ -1,6 +1,6 @@
 # Visual realism plan for SH 249 at Spring Cypress Road
 
-**Next up is Phase 2, pavement and hardware finishes.** The [Phase 1 review](#phase-log) is complete. Start with slab variation and joints in dry daylight. This document is the shared record for future chats on the `visual-realism` branch. The starting viewer is commit `cd93e40`.
+**Next up is Phase 3, grass, embankments and tree depth.** The [Phase 2 review](#phase-log) is complete. Start with the right bank at NB walk in dry daylight. See the [Phase 3 handoff](#phase-3-handoff). This document is the shared record for future chats on the `visual-realism` branch. The starting viewer is commit `cd93e40`.
 
 Our goal is a convincing view of this Harris County intersection from a driver's seat or a sidewalk. Someone comparing the TxDOT layouts should be able to attribute each difference to the project. Start with dry daylight. A good result should hold up when the camera moves, the divider slides and the traffic demo is off.
 
@@ -17,8 +17,8 @@ Our goal is a convincing view of this Harris County intersection from a driver's
 |---|---|---|
 | 0 | Reproducible desktop baseline | Complete |
 | 1 | Daylight contact shadows, reflections and color | Complete |
-| 2 | Concrete, markings and hardware finishes | Ready |
-| 3 | Grass, embankments and tree depth | Planned |
+| 2 | Concrete, markings and hardware finishes | Complete |
+| 3 | Grass, embankments and tree depth | Ready |
 | 4 | Roadside buildings, lots and distant approaches | Planned |
 | 5 | Decision on real-time indirect light and quality settings | Planned |
 | 6 | Optional environmental motion and traffic | Planned |
@@ -107,7 +107,7 @@ npm test
 
 For geometry changes run `python3 scripts/check.py --pdf` after Playwright, which clears `test-results/`. Compare sheets 24–27 for signals, 38–41 for surfaces and 23, 28 and 67 for equipment. Verify curb outlines, ramp runs and pad centers on both crossings. Update tests for deliberate data changes.
 
-For visual comparisons use **1480 × 860, device scale 1**, reset cameras, labels off, static traffic and identical lighting. Wait for optional packs. Capture both junctions, the 16-second walk and the WB stop pavement patch at 35% and 65% divider positions. For the bridge include EB stop and Opening at `?view=EB+stop&pose=-6,1.6,-6,-37,4,-9,1&labels=off`. Check the affected low sun, damp, Night, Changes, sheet and photo views.
+For visual comparisons use **1480 × 860, device scale 1**, reset cameras, labels off, static traffic and identical lighting. Wait for optional packs. Capture both junctions, the 16-second walk and the WB stop and Channel pavement patches at 35% and 65% divider positions. For the bridge include EB stop and Opening at `?view=EB+stop&pose=-6,1.6,-6,-37,4,-9,1&labels=off`. Check the affected low sun, damp, Night, Changes, sheet and photo views.
 
 After building, export before benchmarking. Use a fresh label per comparison. The [review runner](scripts/visual-review.mjs) writes to ignored `visual-review/` folders. Without a task it records benchmarks, frames and motion.
 
@@ -158,6 +158,62 @@ Add the newest entry first. Summarize findings here so a new checkout can reprod
 - Checks passed, failures, unresolved risks and any deferred work
 - Next concrete action and phase
 ```
+
+### Phase 2 — Pavement and hardware finishes · 2026-12-17 · Complete
+
+Started at `7d6b599` on `visual-realism`. Compared the accepted Phase 1 captures with fresh desktop renders. The generated tile repeated the same four pour tones even where the finer aggregate was convincing. The local photos show joints and uneven tone but cannot establish individual repair locations. All new wear is [illustrative](ASSUMPTIONS.md#crossing-materials).
+
+#### Findings and decisions
+
+- **Keep the existing scan.** The [street shader](src/crossing-concrete.glsl) uses unwrapped panel coordinates to vary tone and warmth beyond the repeating tile. At WB stop and both crossings, adjoining pours remain distinct between the bars and into the middle distance. The finish fades over 20–46 m. The finer scan still fades over 14–34 m. Another texture would add download cost without addressing the repeated pour pattern.
+- **Keep narrow seals and sparse repairs.** The first trial made a conspicuous dark grid at Channel. Reduced the stain width and contrast, filtered the seal to the pixel footprint and broke up its edges with the existing aggregate. The cooler repair tones sit beside selected road joints. Deposits follow only the overlap of both layouts' curb masks. Paint roughness increases slightly along the example wheel paths. No additional relief, paint polygons or decals.
+- **Keep the subtler zinc treatment.** The first version made the cabinet doors too mottled. Reduced the contrast of the second zinc sample by 28%. Inspect the pole at 8.5 s and pedestal at 10 s on the island walk. A short splash stain varies the foot of the concrete without extending the contact shadow. The [hardware shader](src/streetDetails.ts) uses one additional sample of the generated map on steel and one of the existing scan on low concrete. The [loader](src/crossing.ts) enables both with the optional concrete pack. No new textures, passes or asset requests.
+
+#### Desktop comparisons
+
+Use the [Phase 0 setup](#reproduce-the-captures) and a fresh production build and export. The updated [runner](scripts/visual-review.mjs) adds Channel in Existing and both split positions to `frames`, plus the cabinet close-up to `details`. The latter also checks the collar and both head types through Save PNG. Run in Windows Node with `REVIEW_CHANNEL=chrome` and `REVIEW_PORT=5188` against the WSL preview.
+
+```sh
+node scripts/visual-review.mjs p2-accepted bench
+node scripts/visual-review.mjs p2-accepted frames
+node scripts/visual-review.mjs p2-accepted motion
+node scripts/visual-review.mjs p2-final details
+node scripts/gallery.mjs existing proposed walk night driver channel northbound sunset traffic
+```
+
+Reviewed the hardware close-ups before the last road roughness adjustment. Reviewed 27 stills, 33 walk frames and 13 pan frames after it. Joints stayed fixed as the eye moved. The [WB foreground](docs/images/driver.jpg) (160 × 60 px from 620, 680) and [Channel below the island](docs/images/channel.jpg) (360 × 120 px from 560, 600) matched pixel for pixel across both conditions and both split positions. The first [Channel test](tests/preview.spec.ts) included six columns of the divider's CSS shadow at 65%. Centring the sample clear of the control kept the exact equality check. The ramp and pad change at the island without a second curb stain.
+
+Both photo overlays, Changes and sheet 40 matched Phase 1 exactly. The dark road sample at Opening (600 × 90 from 350, 640) averaged 30.6 across RGB, down from 31.9 on the 0–255 scale. The beam edges and road markings remained visible.
+
+For glare, count pixels with any RGB channel at least 250 in the WB road rectangle starting at (70, 585), 1,110 × 155 px. The first dry Low sun trial increased the count from 2,483 to 4,129. Narrowing the slab roughness range and biasing it slightly toward matte brought it to 2,171. Damp went from 82 to 81. The broad solar highlight can still wash out part of a dashed guide. Keep dry daylight for comparing markings.
+
+#### Cost on the Phase 1 desktop
+
+Intel Core i7-9700K, GeForce GTX 1060 6 GB, ANGLE D3D11, headless Chrome 159.0.8154.59 at 1480 × 860 and scale 1. The local preview stopped during earlier timing attempts. These results use a complete repeat after the tests finished. Median controls / detail across three fresh loads were 1,518 / 1,570 ms at Overview and 1,566 / 2,109 ms at WB. Overview transferred 730,712 bytes (+1,527). The full web build used 21,105,609 bytes (+3,893). Standalone HTML stayed at 5,660,931 bytes.
+
+For a separate local comparison, serve the production build of `7d6b599` on port 5190 and the revised build on 5188. Use the runner's scene observation with both street packs loaded and traffic off. Alternate the two pages for nine batches per view, timing 12 warm renders and a one-pixel readback per batch. The median time per render went from 1.94 to 2.02 ms at Channel, 1.21 to 1.38 ms at WB, 1.50 to 1.43 ms at Crosswalk and 1.27 to 1.24 ms at NB walk. Draw calls and triangle counts matched at each pose. The timing ranges overlapped.
+
+| Ten-second sample | Frames | Median ms | p95 ms | Max ms |
+|---|---:|---:|---:|---:|
+| WB pan | 601 | 16.7 | 17.7 | 19.2 |
+| WB divider | 601 | 16.7 | 16.9 | 17.9 |
+| Island walk | 601 | 16.7 | 17.8 | 19.0 |
+| WB demo | 562 | 16.6 | 18.5 | 314.3 |
+| Opening demo | 589 | 16.6 | 18.4 | 86.8 |
+
+The first traffic pause remains for Phase 6. These samples do not establish a minimum GPU.
+
+#### Verification
+
+`npm run check`, `npm run build` and `npm run export` passed. Vite repeated its main chunk warning. Both lighting manifests validated without regeneration. The offline HTML opened with networking disabled. Both GLBs and the KMZ passed export checks. Without the optional concrete pack, the viewer keeps its generated finishes.
+
+All 35 tests passed on native Chrome through a local Playwright connection, including movement, mobile coverage, the new Channel sample and the missing relief fallback. The process running `npm test -- --workers=2` received SIGTERM after 23 passes. Ran the remaining 12 from `tests/preview.spec.ts` starting at the island walk test with one worker. The follow-up `python3 scripts/check.py --pdf` checked 12 arm tips and 34 heads. Reviewed the equipment, markings, curb, ramp and pad overlays. No plan data, geometry, paint coverage or camera changes. Refreshed nine street images in the gallery.
+
+#### Phase 3 handoff
+
+Start with the right bank at [NB walk](docs/images/northbound.jpg). The diagonal across the slope and the straight green toe are especially clear beside the crossing. [Bridge construction](src/bridge.ts) uses flat-shaded faces with the grass map. Test smoother normals on the bank alone before adding colour variation. If changing that file, recheck both [lighting manifests](#regenerate-bridge-lighting). Keep the deck, abutment and collision profile fixed. Compare with Crosswalk and the island walk looking back toward the bridge.
+
+Use the existing grass boundaries and [roadside planting](src/roadsideLots.ts) to confine soil and blade clusters to the verge. Check the new gutter samples and yellow pads before extending planting. Then test canopy depth on the NB approach, keeping the 80 recorded crowns. Include a street-to-Overview transition to catch abrupt detail changes.
 
 ### Phase 1 — Ground objects in daylight · 2026-12-17 · Complete
 

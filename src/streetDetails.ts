@@ -153,10 +153,37 @@ export function streetDetails(site: Awaited<ReturnType<typeof loadSite>>) {
   };
 }
 
+// A second projection of the generated zinc map gives long tubes and
+// small fittings the same scale of weathering, independent of mesh UVs.
+function zinc(steel: T.MeshStandardMaterial, active: T.IUniform<number>) {
+  const key = steel.customProgramCacheKey();
+  steel.customProgramCacheKey = () => key + "/zinc";
+  steel.onBeforeCompile = (shader) => {
+    shader.uniforms.streetFinish = active;
+    shader.fragmentShader =
+      "uniform float streetFinish;\n" +
+      shader.fragmentShader.replace(
+        "#include <roughnessmap_fragment>",
+        `
+        #include <roughnessmap_fragment>
+        vec3 p = ((vec4(-vViewPosition,1.)-viewMatrix[3])*viewMatrix).xyz;
+        vec2 uvZinc = p.xz*vec2(1.7,1.3) + p.y*vec2(.12,.47);
+        float oxide = 1.-smoothstep(.68,.92,texture2D(map,uvZinc).g);
+        float splash = 1.-smoothstep(.32,.86,p.y);
+        float nearSteel = streetFinish*(1.-smoothstep(8.,25.,length(vViewPosition)));
+        float patina = nearSteel*(.72*(oxide-.38)+splash*.65);
+        diffuseColor.rgb *= 1.-patina*vec3(.14,.17,.21);
+        roughnessFactor += .13*patina;
+        `,
+      );
+  };
+  steel.needsUpdate = true;
+}
+
 // Remember the original materials before Changes replaces them. Pole
 // cylinders share a painted batch with the signal housings. The roadside
 // batch contains pedestal bases as well as the cabinet slab.
-export function footings(site: Awaited<ReturnType<typeof loadSite>>) {
+export function hardwareFinishes(site: Awaited<ReturnType<typeof loadSite>>) {
   const bases: {
     material: T.MeshStandardMaterial;
     centre: T.Vector2;
@@ -184,16 +211,18 @@ export function footings(site: Awaited<ReturnType<typeof loadSite>>) {
     );
     if (cabinet) bind(root, mode + "/concrete/bases", cabinet.xyFt, true);
   }
-  return (map: T.Texture) => {
+  return (map: T.Texture, active: T.IUniform<number>) => {
+    zinc(site.steel, active);
     for (const { material, centre, slab } of bases) {
       const key = material.customProgramCacheKey();
       material.customProgramCacheKey = () => key + "/foot/" + slab;
       material.onBeforeCompile = (shader) => {
         shader.uniforms.footCentre = { value: centre };
         shader.uniforms.stone = { value: map };
+        shader.uniforms.streetFinish = active;
         shader.fragmentShader =
           (slab ? "#define SLAB\n" : "") +
-          "uniform vec2 footCentre; uniform sampler2D stone;\n" +
+          "uniform vec2 footCentre; uniform sampler2D stone; uniform float streetFinish;\n" +
           shader.fragmentShader.replace(
             "#include <map_fragment>",
             `
@@ -201,6 +230,16 @@ export function footings(site: Awaited<ReturnType<typeof loadSite>>) {
           #ifdef USE_FOG
             vec3 pFoot=((vec4(-vViewPosition,1.)-viewMatrix[3])*viewMatrix).xyz;
             vec2 offsetM=pFoot.xz-footCentre;
+            // Broken splash stain above the contact shadow. Keep the
+            // tops of even the shorter mast foundations clear.
+            if(pFoot.y<.25 && streetFinish>0.){
+              vec2 streaks=pFoot.xz*1.4+vec2(.16,-.23)*pFoot.y;
+              float wash=textureLod(stone,streaks,2.5).g;
+              float band=1.-smoothstep(.16,.25,pFoot.y);
+              float nearBase=1.-smoothstep(6.,18.,length(vViewPosition));
+              float stain=nearBase*band*clamp(.32+2.4*(.16-wash),.05,.48);
+              diffuseColor.rgb *= 1.-stain*vec3(.78,.91,1.);
+            }
             #ifdef SLAB
               vec2 uv=(pFoot.xz+vec2(.63,-.78)*pFoot.y)*.5;
               vec2 gap=max(abs(offsetM)-vec2(.6096,.3048),vec2(0.));

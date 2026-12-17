@@ -1,6 +1,6 @@
 import { dampPavement } from "./damp";
 import { presentation } from "./presentation";
-import { streetDetails, footings } from "./streetDetails";
+import { streetDetails, hardwareFinishes } from "./streetDetails";
 import { streetShadows } from "./streetShadows";
 import { daylight, nx, ny, nz } from "./daylight";
 import { roadsideLots } from "./roadsideLots";
@@ -162,7 +162,7 @@ export function crossing(
   const active = { value: 0 };
   const film = dampPavement(renderer, site.materials);
   const air = presentation(site);
-  const finishBases = footings(site);
+  const finishHardware = hardwareFinishes(site);
   const original = sky.fragmentShader;
   let preset: Lighting = "day";
   let started = false,
@@ -238,7 +238,7 @@ export function crossing(
       a.wrapT = b.wrapT = T.RepeatWrapping;
       a.anisotropy = b.anisotropy = 4;
       concrete(site.materials, a, b, active);
-      finishBases(a);
+      finishHardware(a, active);
       hasConcrete = true;
     }
     if (branches) {
