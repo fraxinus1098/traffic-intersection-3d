@@ -1,6 +1,6 @@
 # Visual realism plan for SH 249 at Spring Cypress Road
 
-**Next up is Phase 3, grass, embankments and tree depth.** The [Phase 2 review](#phase-log) is complete. Start with the right bank at NB walk in dry daylight. See the [Phase 3 handoff](#phase-3-handoff). This document is the shared record for future chats on the `visual-realism` branch. The starting viewer is commit `cd93e40`.
+**Next up is Phase 4, roadside buildings, lots and distant approaches.** The [Phase 3 review](#phase-log) is complete. Start at Pole A and WB stop in dry daylight. See the [Phase 4 handoff](#phase-4-handoff). This document is the shared record for future chats on the `visual-realism` branch. The starting viewer is commit `cd93e40`.
 
 Our goal is a convincing view of this Harris County intersection from a driver's seat or a sidewalk. Someone comparing the TxDOT layouts should be able to attribute each difference to the project. Start with dry daylight. A good result should hold up when the camera moves, the divider slides and the traffic demo is off.
 
@@ -18,8 +18,8 @@ Our goal is a convincing view of this Harris County intersection from a driver's
 | 0 | Reproducible desktop baseline | Complete |
 | 1 | Daylight contact shadows, reflections and color | Complete |
 | 2 | Concrete, markings and hardware finishes | Complete |
-| 3 | Grass, embankments and tree depth | Ready |
-| 4 | Roadside buildings, lots and distant approaches | Planned |
+| 3 | Grass, embankments and tree depth | Complete |
+| 4 | Roadside buildings, lots and distant approaches | Ready |
 | 5 | Decision on real-time indirect light and quality settings | Planned |
 | 6 | Optional environmental motion and traffic | Planned |
 | 7 | Cinematic tour and final comparison | Planned |
@@ -117,7 +117,7 @@ node scripts/visual-review.mjs p0-base
 node scripts/visual-review.mjs p0-base traffic
 ```
 
-Other tasks include `bench`, `frames`, `motion`, `details`, `approach`, `lighting`, `presentation` and `cycle`. The scripts default to Playwright Chromium. For hardware measurements serve the build with `npm run preview -- --host 127.0.0.1 --port 5188 --strictPort` and set `REVIEW_CHANNEL=chrome REVIEW_PORT=5188` when running the review or gallery script. Verify the reported renderer. Compare results only on the same hardware and browser.
+Other tasks include `bench`, `frames`, `motion`, `details`, `approach`, `terrain`, `lighting`, `presentation` and `cycle`. The scripts default to Playwright Chromium. For hardware measurements serve the build with `npm run preview -- --host 127.0.0.1 --port 5188 --strictPort` and set `REVIEW_CHANNEL=chrome REVIEW_PORT=5188` when running the review or gallery script. Verify the reported renderer. Compare results only on the same hardware and browser.
 
 When visuals change, refresh affected screenshots with `npm run gallery -- northbound sunset traffic` using the relevant names, or `npm run gallery` for all. Commit gallery images and credited source assets. When packaging changes, verify street packs, missing-asset fallback, offline operation, both GLBs, KMZ, saved PNGs and credits. Leave build products untracked.
 
@@ -158,6 +158,70 @@ Add the newest entry first. Summarize findings here so a new checkout can reprod
 - Checks passed, failures, unresolved risks and any deferred work
 - Next concrete action and phase
 ```
+
+### Phase 3 — Grass, embankments and tree depth · 2026-12-17 · Complete
+
+Started at `1b18c04` on `visual-realism`. Used the Phase 2 production build and its accepted frames as the control. The northbound photo shows short grass between the curb and the roadside signs. The two photos do not establish the shape, planting or condition of each bank. The [new finishes](ASSUMPTIONS.md#roadside-detail) are illustrative and shared by both layouts.
+
+#### Findings and decisions
+
+- **Smooth only the outer banks.** At [NB walk](docs/images/northbound.jpg) the right slope had a sharp diagonal. Averaging the normals alone softened the line but left a change in texture scale. The [bank finish](src/embankments.ts) matches coincident slope vertices across the bridge and approach strips, accounts for opposite face winding and projects the grass tile in the same coordinates as the level turf. The vertical returns stay out of the average. [Crosswalk](docs/images/walk.jpg) retains a shaded face under the deck. The bank vertices and collision surfaces stayed fixed.
+- **Keep the irregular soil edge and mowing tones.** The first broad stain looked like a continuous stripe. A narrower band with coverage varying by grass grain broke up the stripe. A second trial projected the flat turf boundary up a slope in the northbound tree row. [Roadside shading](src/roadsideLots.ts) now keeps the bank toe in the green channel and the turf outline in blue, separate from red lot shadows. Only level grass needs both edge signals. No new textures or requests.
+- **Keep clusters of blades near the viewer.** [Verge planting](src/verge.ts) retains the 8,000 original tufts and scatters another 20,060 in groups along shared grass edges and near the four bank toes. The first single batch submitted 160,480 extra blade triangles at every street pose. Grouping by 16 m squares skips entire patches after their last blades shrink away over 10–27 m. The roots stay fixed. The slope itself uses texture detail.
+- **Keep layered crowns.** [Foliage](src/foliage.ts) turns lower sprays down, shades the interior and lets the active sun through backlit tips. The NB tree row now has lighter outer leaves over darker branches. The 80 recorded crowns keep their centres, radii and heights. Illustrative groves and shrubs use four wider sprays per branch instead of five. Both densities stay fixed during navigation. The simplified banks still hide part of a few lower trunks. Keep the recorded positions.
+
+#### Desktop review
+
+Build and export as in [Phase 0](#reproduce-the-captures). Serve the accepted web build on port 5188. Use Windows Node 23.5.0 with `REVIEW_CHANNEL=chrome REVIEW_PORT=5188` and the WSL preview. To reproduce the control, run the current [review script](scripts/visual-review.mjs) against a build of `1b18c04` under a different label.
+
+```sh
+node scripts/visual-review.mjs p3-accepted frames
+node scripts/visual-review.mjs p3-accepted terrain
+node scripts/visual-review.mjs p3-accepted motion
+node scripts/visual-review.mjs p3-accepted bench
+node scripts/gallery.mjs existing proposed walk night driver channel northbound sunset traffic
+```
+
+The new `terrain` task adds seven stills. Check `toe` for the bank contact, `verge` for grass at the walk and `trees` for the northbound row. Go from there to Overview, return to NB walk and compare Low sun and Night. The returned dry crossing and overhead views were within one RGB code value of the same views in `frames`. Street planting disappears in Overview as intended. The loaded crowns and smooth bank normals remain. A fresh Overview and the standalone HTML retain the generated fallback.
+
+Reviewed the 27 regular stills, the terrain views, all 33 island walk frames and 13 WB pan frames at 1480 × 860, scale 1. No floating roots, vegetation on the ramps or visible detail jumps during the walk. The WB and Channel samples from Phase 2 matched pixel for pixel across layouts and the 35% and 65% splits. The photo overlays and sheet 40 matched Phase 2 exactly. Changes showed the smoother bank with the equipment colours intact. Low sun and damp WB retained the broad highlight. Night left the pedestrian hand and yellow pads visible. Refreshed the nine affected street images.
+
+#### Desktop cost
+
+Intel Core i7-9700K, GeForce GTX 1060 6 GB, ANGLE D3D11 and headless Chrome 159.0.8154.59. Across three fresh contexts median controls / detail were 2,716 / 2,775 ms at Overview and 2,540 / 3,719 ms at WB. Initial transfer was 732,422 bytes (+1,710), web files 21,110,032 bytes (+4,423) and standalone HTML 5,660,931 bytes (byte-identical).
+
+| Ten-second sample | Frames | Median ms | p95 ms | Max ms |
+|---|---:|---:|---:|---:|
+| WB pan | 349 | 25.8 | 47.4 | 69.0 |
+| WB divider | 424 | 21.3 | 42.1 | 59.8 |
+| Island walk | 406 | 24.4 | 46.3 | 79.5 |
+| WB demo | 366 | 21.6 | 51.4 | 300.4 |
+| Opening demo | 505 | 16.9 | 42.3 | 155.6 |
+
+Frame intervals and load times were longer than in the historical Phase 2 run. For a comparison under the same conditions, I repeated the Phase 2 paired method with `1b18c04` on 5190 and this build on 5188. Alternate two pages in one browser with traffic off and street packs loaded. Take the median of nine batches per view, each timing 12 warm renders plus a one-pixel readback, divided by 12.
+
+| View | Phase 2 → 3 ms per render | Draw calls | Triangles |
+|---|---:|---:|---:|
+| Channel | 17.12 → 14.96 | 125 → 126 | 840,949 → 759,951 |
+| WB stop | 15.04 → 14.27 | 79 → 78 | 772,500 → 674,354 |
+| Crosswalk | 17.11 → 16.59 | 92 → 91 | 783,788 → 690,766 |
+| NB walk | 14.32 → 13.27 | 69 → 69 | 625,244 → 553,310 |
+
+The patch culling and simpler illustrative crowns reduced submitted triangles at all four poses. Timing ranges overlapped at each pose. The paired runs exclude presentation and initial loading. The spread across runs precludes a speed claim or a quality default.
+
+#### Verification
+
+`npm run check`, `npm run build` and `npm run export` passed. Vite repeated its main chunk size warning. Both existing lighting manifests validated. The optional finish leaves the pinned bridge and capture inputs unchanged. The standalone viewer opened with networking disabled. Both GLBs and the KMZ passed the export checks.
+
+All 36 tests passed across runs of `npm test` with native Chrome over local Playwright connections. The browser server stopped twice. The first run passed 24 tests with two workers. Two runs with one worker covered the remaining 12, restarting at the interrupted test each time. This included movement and automated mobile coverage. The new [browser test](tests/preview.spec.ts) checks continuous normals, the footprint of each in-plan tuft against the grass rings and near-patch visibility. The existing tests check all 80 crown envelopes and fallback without the branch atlas.
+
+After Playwright, `python3 scripts/check.py --pdf` checked 12 arm tips and 34 head symbols. Reviewed the equipment and surface overlays for sheets 24–27 and 38–41, including both sets of ramps and pad centres. No plan records, engineering geometry, cameras or lighting presets changed.
+
+#### Phase 4 handoff
+
+Start with [Pole A](docs/images/proposed.jpg) and [WB stop](docs/images/driver.jpg). The long blank wall on the left and the open foreground in front of the right storefront read most clearly between the signs and the tree rows. Use the last four seconds of the island walk to check the red storefront at the southbound junction. Try recessed entrances and roof trim on the existing [shells](src/context.ts) first. Check the [glass and shade](src/storefronts.ts) at Low sun before adding parked vehicles to the two existing [lots](src/roadsideLots.ts). Keep driveway gaps, the turf mask and the new blade clearance check intact.
+
+Then check the sparse gap between tree rows at NB stop and the low horizon beyond the lone storefront at SB stop. Try staggered background silhouettes along the [approaches](src/approaches.ts), using the two credited photos for general character. Recheck EB under the bridge, all four signal sight lines and both fresh and post-street Overview for aerial seams. Preserve the 18 footprints, recorded heights, road limits and attributions. Leave the first traffic pause for Phase 6.
 
 ### Phase 2 — Pavement and hardware finishes · 2026-12-17 · Complete
 

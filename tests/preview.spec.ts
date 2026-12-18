@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
+import curbs from "../data/curbs.json" with { type: "json" };
 import survey from "../data/trees.json" with { type: "json" };
 import type { Scene, Camera, InstancedMesh, Mesh, WebGLRenderer } from "three";
 
@@ -1206,6 +1207,88 @@ test("the northbound median shows aggregate and tactile contacts only in street 
       }),
     ).toBe(0);
   }
+});
+
+test("street banks share normals and blade clusters stay on shared turf", async ({
+  page,
+}) => {
+  test.skip(
+    !existsSync("data/foliage/branches.webp"),
+    "Optional foliage absent",
+  );
+  await page.goto("/?view=NB+walk");
+  await page.waitForFunction(() =>
+    window.frame?.scene.getObjectByName("shared/trees/crowns/pine"),
+  );
+  const result = await page.evaluate((grass) => {
+    const { scene, camera } = window.frame;
+    const normals = new Map<string, number[]>();
+    let joins = 0;
+    for (const name of [
+      "shared/bridge/bank",
+      "illustrative/approaches/banks",
+    ]) {
+      const mesh = scene.getObjectByName(name) as Mesh;
+      const { position, normal } = mesh.geometry.attributes;
+      for (let i = 0; i < position.count; i++) {
+        const key = camera.position
+          .clone()
+          .fromBufferAttribute(position, i)
+          .toArray()
+          .join(",");
+        const n = camera.position.clone().fromBufferAttribute(normal, i);
+        if (n.y < 0) n.negate();
+        const previous = normals.get(key);
+        if (previous) {
+          if (n.distanceTo(n.clone().fromArray(previous)) > 1e-5)
+            throw Error("Split bank normal at " + key);
+          joins++;
+        }
+        normals.set(key, n.toArray());
+      }
+    }
+    // Check the rendered footprint against the sheet-derived outlines,
+    // independently of the generator's point and segment tests.
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    ctx.lineJoin = "round";
+    for (const polygon of grass)
+      for (const ring of polygon) {
+        ctx.moveTo(ring[0][0], ring[0][1]);
+        for (const [x, y] of ring.slice(1)) ctx.lineTo(x, y);
+        ctx.closePath();
+      }
+    let total = 0,
+      visible = 0;
+    scene.traverse((obj) => {
+      if (!obj.name.startsWith("illustrative/lots/grass/")) return;
+      const patch = obj as InstancedMesh;
+      const matrix = patch.matrix.clone();
+      const blade = patch.geometry.getAttribute("position");
+      let radius = 0;
+      for (let i = 0; i < blade.count; i++)
+        radius = Math.max(radius, Math.hypot(blade.getX(i), blade.getZ(i)));
+      for (let i = 0; i < patch.count; i++) {
+        patch.getMatrixAt(i, matrix);
+        const root = patch.position.clone().setFromMatrixPosition(matrix);
+        const x = root.x / 0.3048,
+          y = -root.z / 0.3048;
+        if (x < -400) continue; // Original planting on the west extension.
+        const width = Math.hypot(matrix.elements[0], matrix.elements[2]);
+        ctx.lineWidth = (2 * radius * width) / 0.3048;
+        if (!ctx.isPointInPath(x, y, "evenodd") || ctx.isPointInStroke(x, y))
+          throw Error("Blade outside shared grass at " + [x, y]);
+        if (!patch.visible && root.distanceTo(camera.position) < 27)
+          throw Error("Near tuft culled");
+        if (patch.visible) visible++;
+        total++;
+      }
+    });
+    return { joins, total, visible };
+  }, curbs.grass);
+  expect(result.joins).toBeGreaterThanOrEqual(16);
+  expect(result.total).toBeGreaterThan(7200);
+  expect(result.visible).toBeGreaterThan(0);
+  expect(result.visible).toBeLessThan(result.total);
 });
 
 test("both approaches share one branch atlas and tolerate a missing pack", async ({

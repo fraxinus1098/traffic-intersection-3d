@@ -269,6 +269,7 @@ export function crossing(
     },
     focus(street: boolean, eye: T.Vector3, changes: boolean) {
       active.value = Number(street && !changes);
+      if (street) lots?.focus(eye);
       air.focus(eye, preset, street && !changes);
       trim?.(street && !changes);
       const day = street && preset === "day" && site.mainlanes.visible;

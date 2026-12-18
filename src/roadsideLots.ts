@@ -1,7 +1,8 @@
+import { grasses } from "./verge";
+import { embankments } from "./embankments";
 import { storefronts } from "./storefronts";
 import * as T from "three";
 import { randomSequence } from "./finishes";
-import { corridors } from "./corridors";
 import survey from "../data/trees.json";
 import blocks from "../data/buildings.json";
 import type { loadSite } from "./site";
@@ -145,92 +146,6 @@ function forecourts(site: Site) {
   return { paving, posts, edges };
 }
 
-function grasses(street: T.Group) {
-  const random = randomSequence(8234);
-  const west = corridors.find((r) => r.id === "west")!;
-  const verts: number[] = [],
-    colors: number[] = [];
-  // Short, narrow blades with independent lean. Light the stand as a
-  // surface rather than turning every back-facing blade into a black edge.
-  const normals: number[] = [];
-  for (let i = 0; i < 8; i++) {
-    const x = random() - 0.5,
-      z = random() - 0.5;
-    const lean = random() - 0.5;
-    verts.push(
-      x - 0.014,
-      0,
-      z,
-      x + 0.014,
-      0,
-      z + 0.01,
-      x + lean * 0.38,
-      0.4 + random() * 0.6,
-      z + random() * 0.21,
-    );
-    colors.push(0.32, 0.34, 0.24, 0.48, 0.5, 0.34, 1, 0.96, 0.76);
-    for (let j = 0; j < 3; j++) normals.push(lean, 1, 0.18);
-  }
-  const geometry = new T.BufferGeometry();
-  geometry.setAttribute("position", new T.Float32BufferAttribute(verts, 3));
-  geometry.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-  geometry.setAttribute("normal", new T.Float32BufferAttribute(normals, 3));
-  const blades = new T.MeshLambertMaterial({
-    vertexColors: true,
-    side: T.DoubleSide,
-  });
-  blades.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <normal_fragment_begin>",
-      "#include <normal_fragment_begin>\n normal *= faceDirection;",
-    );
-  };
-  const batch = new T.InstancedMesh(geometry, blades, 8000);
-  batch.name = "illustrative/lots/grass";
-  const obj = new T.Object3D();
-  let count = 0;
-  const tint = new T.Color();
-  function plant(x: number, y: number, base: number) {
-    const growth =
-      0.5 +
-      0.25 * Math.sin(x * 0.27 + y * 0.19) +
-      0.25 * Math.cos(x * 0.12 - y * 0.43);
-    obj.position.set(x * ft, base, -y * ft);
-    obj.rotation.y = random() * Math.PI * 2;
-    obj.scale.set(
-      0.34,
-      (0.11 + growth * 0.24) * (0.4 + random() * 0.6) * ft,
-      0.34,
-    );
-    obj.updateMatrix();
-    batch.setMatrixAt(count, obj.matrix);
-    batch.setColorAt(
-      count++,
-      tint.setHSL(0.16 + growth * 0.066, 0.32, 0.115 + random() * 0.1),
-    );
-  }
-  // Disperse individual instances over shared turf. Keep the south run
-  // inside the diagonal grass boundary and away from the café entrance.
-  for (let i = 0; i < 2000; i++) {
-    plant(-391 + random() * 55, 41 + random() * 42, 0.154);
-    const x = -391 + random() * 158;
-    const span = Math.min(34, -0.68 * x - 130);
-    plant(x, -94 - random() * span, 0.154);
-  }
-  for (const side of [-1, 1])
-    for (let i = 0; i < 400; i++) {
-      const { x, y, radius } = west.section(15 + random() * 325);
-      plant(x, y + side * (radius + 4 + random() * 7), 0.085);
-    }
-  for (let i = 0; i < 1600; i++) {
-    plant(229 + random() * 66, 95 + random() * 28, 0.154);
-    const x = 344 + random() * 113;
-    plant(x, -76 - random() * Math.min(90, 39 + (x - 344) * 1.5), 0.154);
-  }
-  batch.count = count;
-  street.add(batch);
-}
-
 // Cache a directional projection for the ground on both approaches outside the main
 // shadow cameras. Never add equipment, paint or either pavement to this map.
 export function roadsideLots(site: Site, trees: Tree[]) {
@@ -240,7 +155,8 @@ export function roadsideLots(site: Site, trees: Tree[]) {
   const ctx = canvas.getContext("2d")!;
   const mask = new T.CanvasTexture(canvas);
   mask.anisotropy = 4;
-  grasses(site.street);
+  const { banks, toes, toesFt } = embankments(site);
+  const { edges: turfEdges, focus } = grasses(site.street, toesFt);
   const { paving, posts, edges } = forecourts(site);
   const shops = storefronts(site);
   const surface = (name: string) =>
@@ -255,6 +171,7 @@ export function roadsideLots(site: Site, trees: Tree[]) {
   for (const mat of [
     paving,
     site.materials.grass,
+    ...banks.map((b) => b.material),
     site.aerial.material,
     blend,
     extension,
@@ -262,10 +179,11 @@ export function roadsideLots(site: Site, trees: Tree[]) {
   ]) {
     const previous = mat.onBeforeCompile;
     const key = mat.customProgramCacheKey();
-    const grass = mat === site.materials.grass || mat === verge;
+    const bank = banks.some((b) => b.material === mat);
+    const grass = mat === site.materials.grass || mat === verge || bank;
     const road = mat === extension;
     mat.customProgramCacheKey = () =>
-      key + "/lots/" + grass + "/" + road + "/" + (mat === blend);
+      key + "/lots/" + grass + "/" + road + "/" + (mat === blend) + "/" + bank;
     mat.onBeforeCompile = (shader, gl) => {
       previous.call(mat, shader, gl);
       shader.uniforms.lotShade = { value: mask };
@@ -288,7 +206,8 @@ export function roadsideLots(site: Site, trees: Tree[]) {
         #ifdef USE_FOG
           vec2 border=min(lotUV,1.-lotUV);
           float weight=smoothstep(.0,.055,min(border.x,border.y));
-          float shade=texture2D(lotShade,lotUV).r*weight;
+          vec3 groundMask=texture2D(lotShade,lotUV).rgb*weight;
+          float shade=groundMask.r;
           diffuseColor.rgb*=1.-shade*vec3(.68,.62,.54);
           ${
             mat === blend
@@ -317,9 +236,22 @@ export function roadsideLots(site: Site, trees: Tree[]) {
           ${
             grass
               ? `
-          float dry=smoothstep(.32,.75,texture2D(map,vMapUv*1.71).r);
+          // The red-green difference isolates the broad meadow tint
+          // from the fine grain in the generated grass map.
+          vec2 patchRG=texture2D(map,vMapUv*.61).rg;
+          float patchTone=clamp((patchRG.r-patchRG.g)*5.,-1.,1.);
+          float grain=texture2D(map,vMapUv*1.71).r;
+          float dry=smoothstep(.31,.79,grain+.1*patchTone);
           diffuseColor.a=clamp(diffuseColor.a+weight*(dry-.5)*1.35*diffuseColor.a*(1.-diffuseColor.a),0.,1.);
-          diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.58,.66,.53),vec3(1.09,.90,.71),dry),weight);
+          vec2 p=(lotUV-.5)*vec2(2048.,512.)*.3048;
+          float mow=sin(dot(p,vec2(2.65,1.54))+.38*patchTone);
+          vec3 turf=mix(vec3(.61,.69,.6),vec3(1.03,.88,.71),dry);
+          turf*=1.+.11*mow*(.5+.5*patchTone);
+          float fleck=texture2D(map,vMapUv*6.).r-.54;
+          turf*=1.+.53*fleck;
+          float edge=${bank ? "groundMask.g" : "max(groundMask.g,groundMask.b)"};
+          float soil=smoothstep(.22,.92,edge+.55*patchTone+.63*(grain-.54)+.6*fleck);
+          diffuseColor.rgb*=mix(vec3(1.),mix(turf,vec3(.86,.51,.48),soil),weight);
           `
               : ""
           }
@@ -335,10 +267,26 @@ export function roadsideLots(site: Site, trees: Tree[]) {
     ctx.fillStyle = "black";
     ctx.fillRect(-1024, -256, 2048, 512);
     mask.needsUpdate = true;
-    if (preset === "night") return;
+    if (preset !== "night") shadows(sun);
+    // Red stores lighting. Add the green soil mask independently so
+    // contact survives both tree shadows and the night preset.
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (const width of [5, 3, 2, 1]) {
+      ctx.lineWidth = width;
+      ctx.strokeStyle = "#003200";
+      ctx.stroke(toes);
+    }
+    // Thin the edge only on turf. Walks and paint never sample this map.
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = "#0000ba";
+    ctx.stroke(turfEdges);
+    ctx.restore();
+  }
+  function shadows(sun: T.Vector3) {
     const dx = -sun.x / sun.y,
       dy = sun.z / sun.y;
-    ctx.fillStyle = "white";
+    ctx.fillStyle = "#f00";
     for (const { ringFt: ring, heightFt: h } of blocks.buildings) {
       for (const [i, [x, y]] of ring.entries()) {
         const [a, b] = ring[(i + 1) % ring.length];
@@ -362,7 +310,7 @@ export function roadsideLots(site: Site, trees: Tree[]) {
       ctx.fillRect(x - w / 2 - 0.25, y - d / 2 - 0.25, w + 0.5, d + 0.5);
       ctx.fillRect(x + dx * h - w / 2, y + dy * h - d / 2, w, d);
     }
-    ctx.strokeStyle = "white";
+    ctx.strokeStyle = "#f00";
     ctx.lineWidth = 0.55;
     for (const [x, y] of posts) {
       ctx.beginPath();
@@ -372,7 +320,7 @@ export function roadsideLots(site: Site, trees: Tree[]) {
       ctx.fillRect(x + dx * 20 - 0.7, y + dy * 20 - 1.5, 1.4, 3);
     }
     const random = randomSequence(691);
-    ctx.strokeStyle = "#bbb";
+    ctx.strokeStyle = "#b00";
     for (const { x, y, r, h } of trees) {
       if (Math.abs(x) > 1080 || Math.abs(y) > 360) continue;
       ctx.lineWidth = r * 0.085;
@@ -396,5 +344,5 @@ export function roadsideLots(site: Site, trees: Tree[]) {
       }
     }
   }
-  return { update, mask, reflection: shops.reflection };
+  return { update, focus, mask, reflection: shops.reflection };
 }

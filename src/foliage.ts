@@ -52,15 +52,16 @@ function form(pine: boolean, distant: boolean) {
     const fork = trunk(pine ? y - 0.03 : 0.29 + t * 0.37);
     // The fine upper twigs are subpixel in the background stands.
     if (!distant || j < 6) limb(fork, end, pine ? 0.009 : 0.016);
-    const sprays = distant ? 5 : 10;
+    const sprays = distant ? 4 : 10;
     for (let k = 0; k < sprays; k++) {
       const angle = a + (random() - 0.5) * 4.5;
       const tip = new T.Vector3(Math.cos(angle), 0, Math.sin(angle));
       const across = new T.Vector3(-tip.z, 0, tip.x);
       const width =
-        (pine ? 0.58 : 0.48) * (0.6 + random() * 0.68) * (distant ? 1.42 : 1);
+        (pine ? 0.58 : 0.48) * (0.6 + random() * 0.68) * (distant ? 1.56 : 1);
       const root = fork.clone().lerp(end, 0.34 + (0.66 * k) / sprays);
-      const lift = (pine ? 0.03 : 0.04) + (random() - 0.47) * 0.26;
+      // Let low branches droop and the highest shoots turn upward.
+      const lift = (pine ? -0.05 : -0.04) + 0.15 * t + (random() - 0.47) * 0.24;
       const roll = (random() - 0.5) * 0.34;
       const light = (0.44 + 0.46 * t) * (0.71 + random() * 0.55);
       const start = xyz.length / 3;
@@ -79,8 +80,19 @@ function form(pine: boolean, distant: boolean) {
             p.z + 0.3 * tip.z,
           ).normalize();
           normals.push(n.x, n.y, n.z);
-          const tone = light * (0.57 + 0.58 * v);
-          colors.push(tone, tone, tone);
+          // Inner sprays see less sky. Use the local radius, not the
+          // surface normal of the card, to shade the layered interior.
+          const rim = T.MathUtils.smoothstep(
+            Math.hypot(p.x, p.z) + 0.38 * t,
+            0.29,
+            1.04,
+          );
+          const tone = light * (0.57 + 0.58 * v) * (0.54 + 0.72 * rim);
+          colors.push(
+            tone * (0.87 + 0.18 * rim),
+            tone,
+            tone * (1.08 - 0.19 * rim),
+          );
           uv.push((Number(pine) + 0.5 + u * 0.98) / 2, 0.01 + 0.98 * v);
         }
       indices.push(
@@ -227,6 +239,21 @@ export function foliage(map: T.Texture, fallback: T.Group, street: T.Group) {
         #include <normal_fragment_begin>
         normal *= faceDirection;
       `,
+      )
+      .replace(
+        "#include <lights_fragment_end>",
+        `
+        #include <lights_fragment_end>
+        #if NUM_DIR_LIGHTS > 0
+          // Thin, backlit leaf tips transmit a little of the active sun.
+          vec3 sun = directionalLights[0].direction;
+          float through = max(0., -dot(normal,sun));
+          float backlit = max(0., -dot(normalize(vViewPosition),sun));
+          reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color
+              * vec3(.92,1.,.54) * through * (.028+.14*backlit*backlit)
+              * (.3+.7*vMapUv.y);
+        #endif
+        `,
       )
       .replace(
         "#include <fog_fragment>",

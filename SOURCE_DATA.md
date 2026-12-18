@@ -117,6 +117,8 @@ The web edition uses two [Poly Haven CC0 assets](https://polyhaven.com/license).
 
 Save both originals under their linked names in the ignored `visual-review/tree-inputs/` folder. Run `node scripts/prepare-foliage.mjs visual-review/tree-inputs` with Playwright Chromium to check the hashes, isolate a leafy stem and a pine twig, and assemble two branching sprays. The [1024 × 512 WebP atlas](data/foliage/branches.webp) uses quality 0.95 and occupies 216,804 bytes. Its SHA-256 is `d93887ceca4eb2e9766ddd80da2e430488b260a83a86e2350285f9b791c52d86`.
 
+The [bank finish](src/embankments.ts) uses the existing generated grass map, the low edges of the modeled banks and the shared grass rings in `data/curbs.json` from sheets 38–41. The [blade clusters](src/verge.ts) use the same rings. Their placement, soil colours, mowing pattern and the shading through the branch atlas are [illustrative](ASSUMPTIONS.md#roadside-detail). No new image or elevation inputs are required.
+
 The atlas loads on first street use. Both layouts and subsequent Overview views share it. The original generated trees remain available without the atlas. Neither the standalone HTML, GLBs nor KMZ include the atlas or the extra planting and parking detail. Saved PNGs with the new trees credit both artists. A locally generated 1024 × 128 strip of sky, tree silhouettes and ground colours supplies a moving reflection in the glass. It uses no additional image source. The eight detailed storefronts keep the ODbL footprints and USGS heights. See [placement and shading assumptions](ASSUMPTIONS.md#roadside-detail).
 
 ## Bridge daylight volume

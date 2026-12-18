@@ -18,13 +18,14 @@ if (
     "motion",
     "details",
     "approach",
+    "terrain",
     "presentation",
     "cycle",
     "all",
   ].includes(task)
 )
   throw new Error(
-    "Usage: node scripts/visual-review.mjs LABEL [bench|traffic|lighting|bake|daylight|frames|motion|details|approach|presentation|cycle]",
+    "Usage: node scripts/visual-review.mjs LABEL [bench|traffic|lighting|bake|daylight|frames|motion|details|approach|terrain|presentation|cycle]",
   );
 const dir = "visual-review/" + label;
 await mkdir(dir, { recursive: true });
@@ -520,6 +521,33 @@ async function referenceFrames() {
   await page.close();
 }
 
+// Use real shared poses so shadow cameras and nearby planting follow the eye.
+async function terrain() {
+  for (const [name, pose] of [
+    ["toe", "65,1.6,38,44,2,47,1"],
+    ["verge", "62,1.6,-27,37,1,-47,1"],
+    ["trees", "38,1.6,-46,20,4,-61,1"],
+  ]) {
+    const page = await open("NB stop", "&pose=" + pose, streetDetail);
+    await capture(page, name);
+    if (name === "trees") {
+      await click(page, "Overview");
+      await capture(page, "overhead");
+      await click(page, "More ▴");
+      await click(page, "East crossing");
+      await capture(page, "return");
+      await tool(page, "Low sun");
+      await waitForLowSun(page);
+      await click(page, "Close tools");
+      await capture(page, "bank-low");
+      await tool(page, "Night");
+      await click(page, "Close tools");
+      await capture(page, "bank-night");
+    }
+    await page.close();
+  }
+}
+
 // Step the real walk clock. Save evenly spaced frames regardless of GPU speed.
 // The slow pan rotates at the eye point and leaves the live controls alone.
 async function motion(page) {
@@ -732,6 +760,7 @@ async function details(page) {
 try {
   if (["bench", "traffic", "all"].includes(task)) await bench();
   if (task === "lighting") await lightingMotion();
+  else if (task === "terrain") await terrain();
   else if (task === "daylight") {
     const { reviewDaylight } = await import("./daylight-review.mjs");
     await reviewDaylight({ open, dir, click, tool });
