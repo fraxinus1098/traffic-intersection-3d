@@ -1731,7 +1731,7 @@ test("near shadows cache each layout and isolate moving traffic", async ({
 test("traffic loads nearby types once and keeps the procedural car on a failed download", async ({
   page,
 }) => {
-  test.setTimeout(90000);
+  test.setTimeout(180000);
   await openPoleA(page);
   test.skip(
     !["man-with-backpack", "crew-cab-pickup", "executive-sedan"].every((id) =>
@@ -1772,8 +1772,10 @@ test("traffic loads nearby types once and keeps the procedural car on a failed d
   for (let i = 0; i < 2; i++) {
     await click("Tools");
     await click("Traffic demo");
+    // Software rendering can take several seconds per frame. The first
+    // run prepares one actor at a time, while replay reuses loaded models.
     await expect
-      .poll(actors, { timeout: 30000 })
+      .poll(actors, { timeout: i === 0 ? 90000 : 30000 })
       .toEqual(
         expect.arrayContaining([
           "illustrative/detail/man-with-backpack",
