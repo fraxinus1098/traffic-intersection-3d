@@ -107,6 +107,24 @@ try {
   await page.getByRole("button", { name: "Tools", exact: true }).click();
   await page.getByLabel("Plan overlay").selectOption("40");
   await page.waitForTimeout(700);
+  // The local file can also run the cinematic sequence without street packs.
+  await page.evaluate(() => {
+    performance.now = () => 0;
+  });
+  await page.getByRole("button", { name: "▷ Tour" }).click();
+  await page.getByRole("button", { name: "Cinematic tour · 30 s" }).click();
+  for (const seconds of [10, 13, 16, 25, 30]) {
+    await page.evaluate(async (t) => {
+      performance.now = () => t * 1000;
+      await new Promise(requestAnimationFrame);
+    }, seconds);
+  }
+  await page.waitForSelector(".night-note");
+  await page.getByRole("button", { name: "Exit", exact: true }).click();
+  await page
+    .locator("aside")
+    .getByText(/Sheet 40/)
+    .waitFor();
   assert.deepEqual(errors, []);
   console.log(
     "Offline viewer opened over file:// with network disabled",

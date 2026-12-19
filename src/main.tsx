@@ -18,6 +18,13 @@ import {
 } from "./viewer";
 import type { Lighting } from "./lighting";
 import { moveKeys, type Travel } from "./movement";
+import {
+  duration,
+  playFilm,
+  shots,
+  type Playback,
+  type Shot,
+} from "./cinematic";
 import { LocationInset } from "./location";
 import "./style.css";
 
@@ -79,6 +86,8 @@ const captions: Record<View, [string, string, string]> = {
 const modes = ["existing", "proposed", "changes", "split"] as const;
 const query = new URLSearchParams(location.search);
 const initial = views.find((v) => v === query.get("view")) ?? "Overview";
+const cinematicLink = query.get("tour") === "cinematic";
+const guidedLink = query.has("tour") && !cinematicLink;
 const phase = modes.find((m) => m === query.get("layout")) ?? "proposed";
 const primary: View[] = [
   "Overview",
@@ -273,8 +282,12 @@ function App() {
   const [result, setResult] = useState<
     ReturnType<ReturnType<typeof createViewer>["visibility"]>
   >([]);
-  const [step, setStep] = useState(query.has("tour") ? 0 : -1);
-  const [auto, setAuto] = useState(query.has("tour"));
+  const [step, setStep] = useState(guidedLink ? 0 : -1);
+  const [auto, setAuto] = useState(guidedLink);
+  const player = useRef<ReturnType<typeof playFilm> | null>(null);
+  const returnToReview = useRef<(() => void) | null>(null);
+  const [shot, setShot] = useState<Shot | null>(null);
+  const [playback, setPlayback] = useState<Playback>("playing");
   const [notice, setNotice] = useState("");
   const [link, setLink] = useState("");
   const [split, setSplit] = useState(
@@ -290,6 +303,7 @@ function App() {
     !measuring &&
     !picked &&
     !result.length &&
+    !shot &&
     step < 0 &&
     mode !== "existing";
   const preview = previewAllowed && previewing;
@@ -388,6 +402,7 @@ function App() {
       });
     return () => {
       active = false;
+      player.current?.stop();
       viewer.current?.dispose();
     };
   }, []);
@@ -485,8 +500,17 @@ function App() {
         (e.target instanceof HTMLInputElement && e.target.type !== "range")
       )
         return;
+      if (e.key === "Escape" && player.current) {
+        exitFilm();
+        return;
+      }
       if (e.key.toLowerCase() === "v" && previewAllowed) setPreview(true);
-      if (e.code === "KeyH" && !e.repeat) openHelp((on) => !on);
+      if (e.code === "KeyH" && !e.repeat) {
+        if (player.current) {
+          stopTour();
+          openHelp(true);
+        } else openHelp((on) => !on);
+      }
       // Return focus to the scene so Space flies instead of pressing the
       // last button used.
       if (moveKeys.includes(e.code) || e.code === "KeyF")
@@ -541,6 +565,7 @@ function App() {
         ].includes(e.key)
       ) {
         e.preventDefault();
+        if (player.current) stopTour();
         const turning = close && e.key.startsWith("Arrow");
         // Respond to a tap at once, then turn smoothly while held.
         if (!turning || !e.repeat) viewer.current?.navigate(e.key);
@@ -606,7 +631,56 @@ function App() {
     setDemo({ view, mode, photo, sheet, restore });
     openTools(false);
   }
+  // Save the review before the guided card switches to Overview. Manual
+  // takeover keeps the current shot. Only Exit restores the saved review.
+  function rememberReview() {
+    const scene = viewer.current!;
+    const restore = scene.bookmark();
+    returnToReview.current = () => {
+      go(view, mode);
+      changeLighting(light, damp);
+      restore();
+      if (sheet) {
+        setSheet(sheet);
+        scene.sheet(sheet, opacity);
+      }
+      if (photo) {
+        setPhoto(photo);
+        scene.setPhoto(photo);
+      }
+    };
+  }
+  function startFilm() {
+    const scene = viewer.current!;
+    if (!returnToReview.current) rememberReview();
+    player.current?.stop();
+    reset();
+    setAuto(false);
+    setStep(-1);
+    setDamp(false);
+    openTools(false);
+    host.current?.getAnimations().forEach((a) => a.cancel());
+    player.current = playFilm((next) => {
+      setShot(next);
+      setMode(next.mode);
+      setView(next.view);
+      setLight(next.light);
+      return scene.filmShot(next);
+    }, setPlayback);
+  }
+  useEffect(() => {
+    if (!status && cinematicLink) startFilm();
+  }, [status]);
+  function exitFilm() {
+    const restore = returnToReview.current;
+    stopTour();
+    restore?.();
+  }
   function stopTour() {
+    player.current?.stop();
+    player.current = null;
+    returnToReview.current = null;
+    setShot(null);
     setStep(-1);
     setAuto(false);
   }
@@ -652,6 +726,7 @@ function App() {
       stopTour();
       return;
     }
+    if (step < 0) rememberReview();
     const [v, m] = tour[i];
     setStep(i);
     openTools(false);
@@ -692,6 +767,7 @@ function App() {
         (preview ? "existing" : mode) +
         (full ? " fullscreen" : "") +
         (full && idle && !tools && !expanded && !link ? " idle" : "") +
+        (shot ? " cinematic" : "") +
         (preview ? " preview" : "")
       }
       onPointerDownCapture={() => setPreview(false)}
@@ -701,7 +777,7 @@ function App() {
           e.currentTarget.focus({ preventScroll: true });
       }}
       onKeyDown={(e) => {
-        if (e.key === "Escape") {
+        if (e.key === "Escape" && !player.current) {
           setPreview(false);
           viewer.current?.stopMotion();
           stopTour();
@@ -763,8 +839,10 @@ function App() {
         <div className="actions">
           <button
             disabled={!!status}
-            aria-pressed={step >= 0}
-            onClick={() => (step >= 0 ? stopTour() : visit(0))}
+            aria-pressed={step >= 0 || !!shot}
+            onClick={() =>
+              shot ? exitFilm() : step >= 0 ? stopTour() : visit(0)
+            }
           >
             ▷ Tour
           </button>
@@ -786,9 +864,12 @@ function App() {
             className="help-toggle"
             disabled={!!status}
             aria-label="Controls"
-            aria-pressed={help}
+            aria-pressed={help && !shot}
             title="Show or hide the controls list (H)"
-            onClick={() => openHelp(!help)}
+            onClick={() => {
+              if (shot) stopTour();
+              openHelp(!!shot || !help);
+            }}
           >
             Controls
           </button>
@@ -808,6 +889,12 @@ function App() {
             (measuring ? " measure" : "") +
             (close && !photo ? " street" : "")
           }
+          onPointerDownCapture={() => {
+            if (shot) stopTour();
+          }}
+          onWheelCapture={() => {
+            if (shot) stopTour();
+          }}
           onPointerDown={(e) => (down.current = [e.clientX, e.clientY])}
           onPointerUp={(e) => {
             if (
@@ -825,14 +912,14 @@ function App() {
         />
         <LocationInset
           marker={marker}
-          visible={close && !photo && !tools}
+          visible={close && !photo && !tools && !shot}
           left={mode === "split" && split > 0.7}
           jump={(x, y) => {
             stopTour();
             viewer.current?.jump(x, y);
           }}
         />
-        {help && !photo && (
+        {help && !photo && !shot && (
           <div className="legend" role="region" aria-label="Controls list">
             <small>Getting around</small>
             <dl>
@@ -1165,6 +1252,7 @@ function App() {
         <aside
           aria-live="polite"
           className={
+            shot ||
             step >= 0 ||
             walking ||
             photo ||
@@ -1177,7 +1265,30 @@ function App() {
               : ""
           }
         >
-          {step >= 0 ? (
+          {shot ? (
+            <div className="tour film">
+              <small>
+                Cinematic · {shots.indexOf(shot) + 1} / {shots.length} ·{" "}
+                {shot.mode}
+              </small>
+              <strong>{shot.title}</strong>
+              <div className="row">
+                {playback !== "finished" && (
+                  <button
+                    onClick={() =>
+                      playback === "playing"
+                        ? player.current?.pause()
+                        : player.current?.resume()
+                    }
+                  >
+                    {playback === "playing" ? "Pause" : "Resume"}
+                  </button>
+                )}
+                <button onClick={startFilm}>Replay</button>
+                <button onClick={exitFilm}>Exit</button>
+              </div>
+            </div>
+          ) : step >= 0 ? (
             <div className="tour">
               <small>
                 Tour · {step + 1} / {tour.length}
@@ -1196,6 +1307,13 @@ function App() {
                 </button>
                 <button onClick={stopTour}>Exit</button>
               </div>
+              {step === 0 && (
+                <div className="row">
+                  <button disabled={!!status} onClick={startFilm}>
+                    Cinematic tour · {duration} s
+                  </button>
+                </div>
+              )}
             </div>
           ) : photo ? (
             <>
@@ -1361,7 +1479,7 @@ function App() {
             </a>
           )
         )}
-        {!close && !photo && mode !== "split" && !measuring && (
+        {!shot && !close && !photo && mode !== "split" && !measuring && (
           <button
             className="labels"
             aria-pressed={labels}
@@ -1379,7 +1497,10 @@ function App() {
             aria-expanded={expanded}
             aria-controls="extra"
             aria-pressed={more.includes(view) && !travel}
-            onClick={() => expand(!expanded)}
+            onClick={() => {
+              if (shot) stopTour();
+              expand(!expanded);
+            }}
           >
             More ▴
           </button>

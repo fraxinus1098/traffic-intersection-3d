@@ -136,6 +136,7 @@ The web viewer requests this asset on first street use. Its effects appear under
 ## Navigation and movement
 
 - The location map draws the shared grass boundaries from `data/curbs.json` and the deck axis and width from `data/bridge.json`. The camera marker converts Three.js X and Z metres to east and downward screen feet with plan north up. The equipment summaries use `data/signals.json`, grouped by sheets 24–27.
+- The [cinematic tour](src/cinematic.ts) reuses the southbound driver and west crosswalk cameras from `data/cameras.json`, the Overview and Pole A presets and the [bridge review pose](VISUAL_PLAN.md#desktop-review). Both driver holds use the same stop position. The [camera moves and timing](ASSUMPTIONS.md#navigation-and-motion-details) are presentation choices. The tour adds no imagery, sound or traffic assets.
 - The island walk connects the Channel and Crosswalk positions and directions in `data/cameras.json`. Two intermediate points use midpoints of the island sidewalk edges from `data/southbound.json` on sheet 40. See [assumptions](ASSUMPTIONS.md) for the interpolated route and example movement.
 - The project generates the fallback vehicles and pedestrians, soft shadows, light patterns and location graphic locally. See [close traffic and walkers](#close-traffic-and-walkers) for the web models. Saved PNGs include the applicable source credits. Street-photo exports and the gallery photo retain graharg’s Mapillary attribution, source link, modifications and CC BY-SA 4.0 license.
 

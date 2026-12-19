@@ -22,11 +22,12 @@ if (
     "terrain",
     "presentation",
     "cycle",
+    "cinematic",
     "all",
   ].includes(task)
 )
   throw new Error(
-    "Usage: node scripts/visual-review.mjs LABEL [bench|traffic|lighting|indirect|bake|daylight|frames|motion|details|approach|terrain|presentation|cycle]",
+    "Usage: node scripts/visual-review.mjs LABEL [bench|traffic|lighting|indirect|bake|daylight|frames|motion|details|approach|terrain|presentation|cycle|cinematic]",
   );
 const dir = "visual-review/" + label;
 await mkdir(dir, { recursive: true });
@@ -652,6 +653,43 @@ async function terrain() {
   }
 }
 
+// Warm the street pack, then sample the same timeline as the live tour.
+async function cinematic() {
+  const page = await open("Channel", "", streetDetail);
+  await click(page, "▷ Tour");
+  await page.evaluate(() => {
+    performance.now = () => 0;
+  });
+  await click(page, "Cinematic tour · 30 s");
+  await mkdir(dir + "/cinematic", { recursive: true });
+  const poses = [];
+  for (let i = 0; i <= 60; i++) {
+    poses.push(
+      await page.evaluate(async (i) => {
+        performance.now = () => i * 500;
+        await new Promise(requestAnimationFrame);
+        const { camera } = window.frame;
+        return [
+          i / 2,
+          camera.position.toArray(),
+          camera.quaternion.toArray(),
+          camera.zoom,
+        ];
+      }, i),
+    );
+    await capture(page, "cinematic/" + String(i).padStart(3, "0"));
+  }
+  await writeFile(
+    dir + "/cinematic.json",
+    JSON.stringify(poses, null, 2) + "\n",
+  );
+  await click(page, "Replay");
+  await capture(page, "replay");
+  await click(page, "Exit");
+  await capture(page, "return");
+  await page.close();
+}
+
 // Step the real walk clock. Save evenly spaced frames regardless of GPU speed.
 // The slow pan rotates at the eye point and leaves the live controls alone.
 async function motion(page) {
@@ -898,6 +936,7 @@ try {
   if (["bench", "traffic", "all"].includes(task)) await bench();
   if (task === "lighting") await lightingMotion();
   else if (task === "indirect") await indirect();
+  else if (task === "cinematic") await cinematic();
   else if (task === "terrain") await terrain();
   else if (task === "daylight") {
     const { reviewDaylight } = await import("./daylight-review.mjs");

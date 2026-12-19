@@ -52,6 +52,7 @@ try {
     ["northbound", "NB walk", "proposed"],
     ["sunset", "WB stop", "proposed", "&low=1&damp=1"],
     ["traffic", "Crosswalk", "proposed"],
+    ["cinematic", "Channel", "proposed"],
   ]) {
     if (process.argv.length > 2 && !process.argv.slice(2).includes(name))
       continue;
@@ -78,6 +79,19 @@ try {
       );
     }
     await page.addStyleTag({ content: ".legend { display: none }" });
+    if (name === "cinematic") {
+      await page.getByRole("button", { name: "▷ Tour" }).click();
+      await page.evaluate(() => {
+        performance.now = () => 0;
+      });
+      await page.getByRole("button", { name: "Cinematic tour · 30 s" }).click();
+      await page.evaluate(async () => {
+        performance.now = () => 25_000;
+        await new Promise(requestAnimationFrame);
+      });
+      await page.getByText("Under SH 249", { exact: true }).waitFor();
+      await page.mouse.move(1, 1);
+    }
     if (name === "traffic") {
       // Sample the same walking phase on every machine, regardless of frame rate.
       await page.getByRole("button", { name: "Tools", exact: true }).click();

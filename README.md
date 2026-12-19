@@ -32,6 +32,14 @@ Try **Compare** and drag the divider across the road. Hold **V** for a quick loo
 
 [Street photo](https://www.mapillary.com/app/?pKey=28581715364843976) by graharg on Mapillary. The cropped, lens-corrected photo with the model overlay is shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
+## Watch the 30-second tour
+
+[![The cinematic tour looking out from under the SH 249 bridge](docs/images/cinematic.jpg)](https://fraxinus1098.github.io/traffic-intersection-3d/?tour=cinematic)
+
+Choose **Tour → Cinematic tour** to approach the southbound stop. The camera holds still as Existing switches to Proposed. The tour continues toward the median, under the bridge and on to Pole A at night. The first street and night views may take a few extra seconds to load.
+
+**Pause** to inspect a shot or **Replay** to start again. Drag or use the movement keys to take over. **Exit** or **Esc** returns to your starting view. With reduced motion enabled, the tour cuts between fixed views.
+
 ## How to explore
 
 1. **Take the tour.** Choose **Tour**, then **Play** for a seven-stop walkthrough or **Next** to go at your own pace.
@@ -48,7 +56,7 @@ Try **Compare** and drag the divider across the road. Hold **V** for a quick loo
 
 | File | How to use it |
 |---|---|
-| [Offline HTML viewer](https://fraxinus1098.github.io/traffic-intersection-3d/SH249.html) · about 5.66 MB | Right-click the link and choose **Save link as**. Double-click the saved file to open it in a WebGL 2 browser. The model, tour, photos and plan layers are included. |
+| [Offline HTML viewer](https://fraxinus1098.github.io/traffic-intersection-3d/SH249.html) · about 5.67 MB | Right-click the link and choose **Save link as**. Double-click the saved file to open it in a WebGL 2 browser. The model, tour, photos and plan layers are included. |
 | [Google Earth KMZ](https://fraxinus1098.github.io/traffic-intersection-3d/SH249.kmz) · 108 KB | Open in Google Earth Pro. Turn on one layout at a time to explore pavement markings and simplified signal locations. |
 | [Existing GLB](https://fraxinus1098.github.io/traffic-intersection-3d/existing.glb) · 15.56 MB · [Proposed GLB](https://fraxinus1098.github.io/traffic-intersection-3d/proposed.glb) · 18.09 MB | Open either static model in a 3D viewer that supports GLB. |
 
@@ -91,7 +99,7 @@ Use Node 22.17+ and Python 3.10+. Run `npm ci`, then `npm run dev`. No credentia
 | `npm run preview` | Serves the build, with full detail and no internet connection needed |
 | `npm test` | Runs the browser tests. Run `npx playwright install chromium` once first |
 | `npm run export` | Adds the offline HTML, GLB, KMZ and credits to an existing build. Needs `pip install pyproj` |
-| `npm run gallery` | Refreshes the 13 README images from an existing build |
+| `npm run gallery` | Refreshes the 14 README images from an existing build |
 
 Run the full test suite before merging. Publishing skips the timing-sensitive `tests/movement.spec.ts`. Leave `dist/` out of Git.
 

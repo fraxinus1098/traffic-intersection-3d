@@ -923,3 +923,16 @@ section:has(.legend) .inset.left {
     display: none;
   }
 }
+
+.cinematic .pin {
+  display: none;
+}
+.film {
+  width: 228px;
+}
+@media (min-width: 1051px) and (min-height: 600px) {
+  .cinematic aside {
+    top: auto;
+    bottom: 88px;
+  }
+}

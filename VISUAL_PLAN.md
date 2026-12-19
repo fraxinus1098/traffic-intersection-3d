@@ -1,12 +1,14 @@
 # Visual realism plan for SH 249 at Spring Cypress Road
 
-**Next up is Phase 7, the cinematic tour and final comparison.** The [Phase 6 review](#phase-log) kept optional leaf motion and staggered traffic preparation. First playback can still pause. Start with the camera sequence in the [Phase 7 handoff](#phase-7-handoff). This document is the shared record for future chats on the `visual-realism` branch. The starting viewer is commit `cd93e40`.
+**Phases 0–7 are complete.** Try **Tour → Cinematic tour** for the 30-second sequence. The [final review](#phase-log) covers the comparison, desktop measurements and local downloads. **Next up, if work continues,** measure cold tour and traffic playback on a second desktop. See the [recommended follow-up](#recommended-follow-up-after-phase-7). No further phase is active.
+
+This is the shared record for the `visual-realism` branch. The starting viewer was commit `cd93e40`.
 
 Our goal is a convincing view of this Harris County intersection from a driver's seat or a sidewalk. Someone comparing the TxDOT layouts should be able to attribute each difference to the project. Start with dry daylight. A good result should hold up when the camera moves, the divider slides and the traffic demo is off.
 
 ## Start a new chat
 
-> Read AGENTS.md, README.md, PROJECT_BRIEF.md, SOURCE_DATA.md and VISUAL_PLAN.md. Check the branch and working tree. Continue the active phase in VISUAL_PLAN.md, or start the next ready phase. Complete that phase only, run its checks, update the plan and handoff, then stop. Keep the work local.
+> Read AGENTS.md, README.md, PROJECT_BRIEF.md, SOURCE_DATA.md and VISUAL_PLAN.md. Check the branch and working tree. Follow the latest handoff in VISUAL_PLAN.md. When all planned phases are complete, use the requested follow-up to scope a new phase. Complete that phase only, run its checks, update the plan and handoff, then stop. Keep the work local.
 
 1. Read the latest [handoff](#phase-log) and relevant sections of [ASSUMPTIONS.md](ASSUMPTIONS.md). Inspect the current code and tests before relying on the original baseline.
 2. Mark one phase **Active**. If it spans chats, record the last verified step and the smallest remaining task. Preserve unrelated work.
@@ -22,7 +24,7 @@ Our goal is a convincing view of this Harris County intersection from a driver's
 | 4 | Roadside buildings, lots and distant approaches | Complete |
 | 5 | Decision on real-time indirect light and quality settings | Complete |
 | 6 | Optional environmental motion and traffic | Complete |
-| 7 | Cinematic tour and final comparison | Ready |
+| 7 | Cinematic tour and final comparison | Complete |
 
 ## Why these priorities
 
@@ -117,7 +119,7 @@ node scripts/visual-review.mjs p0-base
 node scripts/visual-review.mjs p0-base traffic
 ```
 
-Other tasks include `bench`, `frames`, `motion`, `details`, `approach`, `terrain`, `lighting`, `indirect`, `presentation` and `cycle`. Use `indirect` with the local traffic models for daylight comparisons through turns, divider changes, resizing and two passing vehicles. The scripts default to Playwright Chromium. For hardware measurements serve the build with `npm run preview -- --host 127.0.0.1 --port 5188 --strictPort` and set `REVIEW_CHANNEL=chrome REVIEW_PORT=5188` when running the review or gallery script. Verify the reported renderer. Compare results only on the same hardware and browser.
+Other tasks include `bench`, `frames`, `motion`, `details`, `approach`, `terrain`, `lighting`, `indirect`, `presentation`, `cycle` and `cinematic`. Use `cinematic` to capture the six shots and their camera poses at half-second intervals, plus Replay and Exit. Use `indirect` with the local traffic models for daylight comparisons through turns, divider changes, resizing and two passing vehicles. The scripts default to Playwright Chromium. For hardware measurements serve the build with `npm run preview -- --host 127.0.0.1 --port 5188 --strictPort` and set `REVIEW_CHANNEL=chrome REVIEW_PORT=5188` when running the review or gallery script. Verify the reported renderer. Compare results only on the same hardware and browser.
 
 When visuals change, refresh affected screenshots with `npm run gallery -- northbound sunset traffic` using the relevant names, or `npm run gallery` for all. Commit gallery images and credited source assets. When packaging changes, verify street packs, missing-asset fallback, offline operation, both GLBs, KMZ, saved PNGs and credits. Leave build products untracked.
 
@@ -158,6 +160,93 @@ Add the newest entry first. Summarize findings here so a new checkout can reprod
 - Checks passed, failures, unresolved risks and any deferred work
 - Next concrete action and phase
 ```
+
+### Phase 7 — Cinematic tour and final comparison · 2026-12-19 · Complete
+
+Started at `bcc866e` on `visual-realism`. **Keep the optional 30-second sequence.** Choose **Tour → Cinematic tour** or open `?tour=cinematic` on the local preview. The existing seven stops, `?tour=1`, manual controls and dry daylight start remain available. [Camera moves](src/cinematic.ts) reuse the viewer's presets and the [Opening pose](#desktop-review). All [offsets](ASSUMPTIONS.md#navigation-and-motion-details) are illustrative.
+
+#### Findings and decisions
+
+The [Staubbach film notes](https://github.com/bhavani2-c/staubbach-falls/blob/main/film/README.md) suggested a short sequence with one subject per move. Cut between the aerial and street lenses. Keep a longer pause at the driver comparison. The bridge on the left and red frontage on the right give fixed references as the mast arms and crossing bars change.
+
+| Time | Shot and review finding |
+|---|---|
+| 0–5 s | Overview moves west toward the southbound junction. Request the local street pack here after opt-in. The ordinary Overview still opens with generated finishes. |
+| 5–13 s | Approach on Existing, covering 16 m in five seconds. Hold the **SB stop** preset from 10 s. |
+| 13–16 s | Switch to Proposed at the same eye, heading, lens and daylight exposure. The uninterrupted three seconds on either side make the arm positions easy to compare. |
+| 16–21 s | Start at Crosswalk. The camera moves along the bars toward the median with the yellow pad and pedestrian display in frame. |
+| 21–26 s | Move under the bridge toward the exit. The first trial reached Opening only at the cut. Finish the move at 25 s and hold for one second to show the dark beam edges against the sky. |
+| 26–30 s | Cut to Pole A at Night. A 12% zoom keeps the arrow, street sign, pedestrian hand and lamp in frame. Leave the last frame up for Replay or Exit. |
+
+[Controls](src/main.tsx) offer Pause, Resume, Replay and Exit. Hiding the tab pauses playback. Reduced motion cuts between fixed views. Dragging, zooming or navigating gives the user control at the shot. Exit or Escape restores the starting camera, layout and lighting. The cinematic card replaces the map and shortcut list during playback. Keep traffic separate so the camera can move without actor loading, lane changes or a reset. Defer video export. The interactive and offline viewers already play the same sequence and allow a reviewer to take over at any point.
+
+#### Reproduce the final review
+
+Use the [Phase 0 setup](#reproduce-the-captures) with a fresh build and export. For this run the preview used port 5188. Run the following with native Windows Node and `REVIEW_CHANNEL=chrome REVIEW_PORT=5188`. Run the timing tasks separately from other browser work.
+
+```sh
+for task in cinematic frames motion bench traffic; do
+  node scripts/visual-review.mjs p7-final "$task" || break
+done
+node scripts/gallery.mjs cinematic
+```
+
+The [cinematic task](scripts/visual-review.mjs) warms the packs at Channel, steps the clock at half-second intervals and saves 61 desktop frames, eye coordinates, quaternions and zoom, then captures Replay and Exit. The twelve poses at 10–15.5 s were identical. Repeating the task after the clock correction reproduced all 61 poses exactly. The largest RGB difference between runs was five levels out of 255. The [browser test](tests/preview.spec.ts) also compares the projection matrix across the cut, pauses mid-crossing, replays with reduced motion, restores a custom Low sun comparison at 35% and checks drag takeover. The new [gallery shot](docs/images/cinematic.jpg) shows Opening at 25 s.
+
+**Cold start correction.** The stepped captures hid a first-use pause. On a fresh `?tour=cinematic` visit the Night caption appeared 30.8 s after the Overview caption, beyond the scheduled end of the zoom. The [clock](src/cinematic.ts) now excludes the synchronous setup and first draw at each cut. This preserves 30 s of shots, with extra wall time on a cold visit. A second fresh visit showed the complete zoom from 1× to 1.12× over 242 observed Night draws. The first street and night changes still paused. The second visit overlapped other verification, so use them as functional checks only.
+
+To repeat, open the link in a fresh desktop browser, observe the six titles, check the held SB stop before and after the switch, then follow the lamp during the last four seconds. Check Replay, Escape and arrow-key takeover. Neither visit requested traffic models. The browser test also advances the clock by six seconds during the first Night draw to reproduce the stall.
+
+#### Final visual comparison
+
+- **Phase 0 to final.** Compare walk frame 020 for the shadow tight to the square pedestal, WB for the varied pours and joint edges, NB walk for the softened bank and broken soil edge, and Pole A for parked cars in front of the recessed doors. At SB, tree groups and low roofs now break up the pale gap beyond the signals. At Opening, the beam undersides stay distinct. The road patch used in Phase 1 went from 31.86 to 30.63 mean RGB on the 0–255 scale. Low sun still washes out some guide paint. The Phase 2 glare count went from 2,483 to 2,171 dry and 82 to 81 damp. Keep dry daylight for plan comparisons.
+- **Phase 6 to final.** Reviewed 27 stills, 33 frames of the 16-second island walk and 13 WB pan frames. The 25 desktop stills matched within one RGB level. Changes, sheet 40 and both street-photo overlays matched exactly. The two model renders at photo resolution differed by at most two levels. No visible clipping on the island or moving seam in Compare. The WB and Channel patches from Phase 2 were identical across Existing, Proposed and both divider positions. No other gallery views needed replacement.
+- **Repeatability.** Compare the centre 850 × 440 px at (330, 160) of cinematic frames 026, 050 and 052 against SB, Opening and Night in `frames`. Each matched within one RGB level. At frame 032, 103 pixels in the Crosswalk crop differed by more than one level, concentrated around distant equipment. Use the same camera history for fine detail checks. Replay returned to Overview and Exit returned to the starting Channel view within one level.
+
+#### Desktop cost and downloads
+
+Intel Core i7-9700K, GeForce GTX 1060 6 GB, ANGLE Direct3D 11, headless Chrome 159.0.8154.112 at 1480 × 860 and scale 1. The first `bench` process stopped after the cold loads. The timings below come from the complete repeat before the cinematic clock correction. These benchmark paths do not run the cinematic clock. Sizes and transfer use the final build. The three fresh Overview transfers matched. Phase 0 used the same desktop and an earlier Chrome patch. Times vary substantially across runs.
+
+| Bytes | Phase 0 | Phase 6 | Phase 7 |
+|---|---:|---:|---:|
+| Fresh Overview transfer | 726,782 | 736,023 | 737,219 |
+| Web build, index and all assets | 21,095,597 | 21,118,102 | 21,121,847 |
+| Standalone HTML | 5,659,760 | 5,663,019 | 5,666,739 |
+
+The other downloads are Existing GLB (15,556,256 bytes), Proposed GLB (18,091,304) and KMZ (108,445). The separate credits file is 9,112 bytes. The tour adds no runtime assets.
+
+Median controls / detail across three fresh contexts were 1,413 / 1,463 ms for Overview and 1,416 / 2,011 ms for WB. Phase 0 measured 2,878 / 2,940 ms and 3,132 / 4,100 ms. In the complete benchmark the first WB load alone took 5,044 ms to show detail. All three WB visits loaded foliage and bridge daylight.
+
+| Ten-second sample | Phase 0 median / p95 ms | Final samples | Final median / p95 ms | Final max ms |
+|---|---:|---:|---:|---:|
+| WB pan | 19.2 / 52.6 | 600 | 16.7 / 16.9 | 19.1 |
+| WB divider | 17.4 / 46.2 | 600 | 16.7 / 16.8 | 17.7 |
+| Island walk | 21.0 / 47.8 | 601 | 16.7 / 16.9 | 18.1 |
+| WB demo | 22.4 / 49.3 | 585 | 16.6 / 17.3 | 225.7 |
+| Opening demo | 21.5 / 54.7 | 599 | 16.7 / 17.2 | 50.3 |
+
+Navigation clustered near the display refresh interval in this run. These are historical comparisons, with too much variation to infer a speedup. The timing samples exclude the first demo submission, which took 347 ms at WB and 80 ms at Opening.
+
+The separate `traffic` run reused the loaded actors for the repeat. Times below are milliseconds.
+
+| View | First draw, cold / repeat | Median interval | p95 interval | Longest interval |
+|---|---:|---:|---:|---:|
+| WB | 348.0 / 5.7 | 16.6 / 16.7 | 17.3 / 17.0 | 226.3 / 17.3 |
+| Opening | 80.7 / 6.2 | 16.7 / 16.7 | 17.2 / 17.0 | 52.0 / 17.5 |
+
+#### Verification and limitations
+
+`npm run check`, `npm run build`, `npm run export` and `npm test -- --workers=2` passed. All 38 tests ran against native Chrome over a local Playwright connection, including movement, mobile coverage, credited PNGs, sharing and missing-pack fallbacks. Vite repeated its main chunk size warning. Both lighting manifests validated. No plan data, equipment, surface geometry, preset definitions or lightmaps changed, so a new PDF vector audit was unnecessary.
+
+The [export check](scripts/export.mjs) opened the standalone HTML over `file://` with the network disabled, ran the generated traffic demo, opened a photo and sheet 40, stepped through the cinematic tour to Night and returned to the sheet. It checked both GLBs and the KMZ. The HTML keeps the shaft atlas and generated finishes, with simpler surroundings, shadows and actors. The web build retains generated fallbacks for missing street packs and the direct lighting path without floating-point targets.
+
+The clock correction preserves viewing time but cannot remove shader compilation stalls. The street pack may arrive during a shot on a slow connection. The traffic example can still pause, and the night shadow can fade between lamps. At the southbound photo pose the modeled sky still occupies part of the photographed soffit. The alignment uncertainty remains. Keep plan positions fixed.
+
+#### Recommended follow-up after Phase 7
+
+This closes the eight planned phases. For a **new performance review**, start with the 30-second link on a second desktop with integrated graphics. Compare three cold starts and three replays at the same viewport, recording the street pack completion time, first SB and Night draws and longest frame around each cut. Try preparing the street and Night shaders during the opening only after opt-in, and check that the opening itself stays smooth. Repeat with the optional images unavailable. If a late pack visibly changes the two driver holds, test holding the opening until detail is ready with a bounded wait and the generated fallback. Keep manual takeover available during that wait.
+
+Run `traffic` separately at WB and Opening on both machines. Distinguish the initial procedural draw from the first detailed vehicle and walker frames before revisiting the queue, a quality switch or moving traffic in the tour. Keep the current automatic detail until those measurements justify a change. No minimum GPU has been established.
 
 ### Phase 6 — Optional motion and traffic · 2026-12-19 · Complete
 

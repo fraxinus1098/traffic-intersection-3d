@@ -1972,3 +1972,95 @@ test("traffic leaves the driver's lane clear and Stop restores a shared comparis
   expect(stopped.cars).toEqual([]);
   if (existsSync("data/foliage/branches.webp")) expect(stopped.wind).toBe(-1);
 });
+
+test("cinematic holds the driver comparison, replays and yields to review", async ({
+  page,
+}) => {
+  test.setTimeout(150000);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto(
+    "/?view=EB+stop&layout=split&divider=0.35&pose=-67,1.2,10.4,-37,4,9,1.3&low=1&labels=off",
+  );
+  await expect(button("Tools")).toBeEnabled({ timeout: 30000 });
+  const at = (seconds: number) =>
+    page.evaluate(async (time) => {
+      performance.now = () => time * 1000;
+      await new Promise(requestAnimationFrame);
+      const { camera } = window.frame;
+      return [
+        ...camera.position.toArray(),
+        ...camera.quaternion.toArray(),
+        ...camera.projectionMatrix.elements,
+      ];
+    }, seconds);
+  const original = await at(0);
+  async function start() {
+    await button("▷ Tour").click();
+    await button("Cinematic tour · 30 s").click();
+  }
+  await start();
+  const aerial = await at(0);
+  expect(await at(3)).not.toEqual(aerial);
+  const approach = await at(6);
+  const stop = await at(10);
+  expect(stop).not.toEqual(approach);
+  expect(await at(12.9)).toEqual(stop);
+  await expect(button("existing")).toHaveAttribute("aria-pressed", "true");
+  expect(await at(13)).toEqual(stop);
+  await expect(button("proposed")).toHaveAttribute("aria-pressed", "true");
+  expect(await at(15.9)).toEqual(stop);
+  const crossing = await at(17);
+  await button("Pause").click();
+  expect(await at(32)).toEqual(crossing);
+  await button("Resume").click();
+  expect(await at(33)).not.toEqual(crossing);
+  await at(38);
+  await expect(page.locator("aside")).toContainText("Under SH 249");
+  // Simulate six seconds of synchronous setup on the first Night draw.
+  // The full four-second zoom must still be available afterwards.
+  await page.evaluate(() => {
+    const { scene } = window.frame;
+    const observe = scene.onAfterRender;
+    scene.onAfterRender = function (...args) {
+      observe.apply(this, args);
+      if (!args[0].getRenderTarget()) {
+        scene.onAfterRender = observe;
+        performance.now = () => 47_000;
+      }
+    };
+  });
+  const night = await at(41);
+  await expect(page.locator(".night-note")).toContainText("night");
+  expect(await at(47)).toEqual(night);
+  const middle = await at(49);
+  expect(middle).not.toEqual(night);
+  expect(await at(51)).not.toEqual(middle);
+  await expect(button("Pause")).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await button("Replay").click();
+  expect(await at(55)).toEqual(aerial);
+  expect(await at(56)).toEqual(stop);
+  expect(await at(65)).toEqual(stop);
+  await button("Exit").click();
+  expect(await at(80)).toEqual(original);
+  await expect(page.getByLabel("Comparison divider")).toHaveValue("35");
+  await expect(page).toHaveURL(/low=1/);
+  await start();
+  await at(87);
+  await page.mouse.move(650, 340);
+  await page.mouse.down();
+  await page.mouse.move(710, 340);
+  await page.mouse.up();
+  await expect(button("Replay")).toHaveCount(0);
+  const manual = await at(88);
+  expect(manual).not.toEqual(stop);
+  expect(await at(115)).toEqual(manual);
+  expect(
+    await page.evaluate(() =>
+      performance
+        .getEntriesByType("resource")
+        .some((e) => e.name.endsWith(".gltf")),
+    ),
+  ).toBe(false);
+});

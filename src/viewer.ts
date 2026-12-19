@@ -1,4 +1,5 @@
 import { crossing } from "./crossing";
+import { cameraMove, type Shot } from "./cinematic";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { contacts, lighting, type Lighting } from "./lighting";
@@ -123,12 +124,12 @@ export function createViewer(
     animation = 0,
     transition = 0;
   let damp = false;
-  function setLighting(preset: Lighting, wet = false) {
+  function setLighting(preset: Lighting, wet = false, refresh = true) {
     damp = wet && preset !== "day";
     if (detailPack) detailPack.set(preset);
     else lights.set(preset);
     simulation?.night(preset === "night");
-    draw();
+    if (refresh) draw();
   }
   function traffic(on: boolean) {
     cancelAnimationFrame(animation);
@@ -433,7 +434,7 @@ export function createViewer(
     finishWalk?.();
     finishWalk = undefined;
   }
-  function goto(next: View, smooth = false) {
+  function goto(next: View, smooth = false, refresh = true) {
     stopMotion();
     mover.reset();
     home = undefined;
@@ -499,7 +500,7 @@ export function createViewer(
     const animate =
       smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches;
     const fly = animate && previous === ortho && camera === ortho;
-    resize(!fly);
+    resize(refresh && !fly);
     if (fly) {
       const to = camera.position.clone(),
         target = controls.target.clone();
@@ -736,6 +737,19 @@ export function createViewer(
   }
   return {
     goto,
+    filmShot(shot: Shot) {
+      show(shot.mode, false);
+      goto(shot.view, false, false);
+      if (shot.view === "Overview" || shot.light === "night")
+        setLighting(shot.light, false, false);
+      // Give the local textures the opening shot to load on a cold visit.
+      if (shot.view === "Overview") detailPack?.load();
+      const move = cameraMove(shot, camera, controls.target);
+      return (seconds: number | null) => {
+        move(seconds);
+        draw();
+      };
+    },
     // A demo can change both cameras. Keep the exact eye, target and reset
     // point without rounding them through a share URL.
     bookmark() {
