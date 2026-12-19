@@ -1327,6 +1327,8 @@ test("both approaches share one branch atlas and tolerate a missing pack", async
         maps: maps.size,
         count,
         lots: !!scene.getObjectByName("illustrative/west/lots"),
+        parked: !!scene.getObjectByName("illustrative/west/parked"),
+        skyline: !!scene.getObjectByName("illustrative/approaches/rooflines"),
         east: !!scene.getObjectByName(
           "illustrative/trees/east/crowns/broadleaf",
         ),
@@ -1344,6 +1346,8 @@ test("both approaches share one branch atlas and tolerate a missing pack", async
     maps: 1,
     count: 80,
     lots: true,
+    parked: true,
+    skyline: true,
     east: true,
     reflections: true,
     edges: true,
@@ -1367,6 +1371,38 @@ test("both approaches share one branch atlas and tolerate a missing pack", async
       return edges.count > 0 && edges.count <= edges.instanceMatrix.count;
     }),
   ).toBe(true);
+  // Resolve every parked vertex to a wheel stop in the same row.
+  // This also checks both 46 ft driveway openings and the pad limits.
+  const occupied = await page.evaluate(() => {
+    const { scene } = window.frame;
+    const edges = scene.getObjectByName(
+      "illustrative/west/lot-edges",
+    ) as InstancedMesh;
+    const matrix = edges.matrix.clone();
+    const stops: number[][] = [];
+    for (let i = 0; i < edges.count; i++) {
+      edges.getMatrixAt(i, matrix);
+      if (matrix.elements[0] === 6)
+        stops.push([matrix.elements[12], -matrix.elements[14]]);
+    }
+    const cars = scene.getObjectByName("illustrative/west/parked") as Mesh;
+    const p = cars.geometry.attributes.position;
+    const rows = [new Set(), new Set()];
+    const grounded = new Set();
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i),
+        y = -p.getZ(i);
+      const stall = stops.find(
+        ([a, b]) => Math.abs(x - a) < 3.5 && Math.abs(y - b) < 16,
+      );
+      if (!stall || (x > -549 && x < -503) || p.getY(i) < -0.041)
+        throw Error("Parked geometry outside stall at " + [x, y]);
+      rows[y > 0 ? 0 : 1].add(stall);
+      if (Math.abs(p.getY(i) + 0.04) < 1e-5) grounded.add(stall);
+    }
+    return { counts: rows.map((row) => row.size), grounded: grounded.size };
+  });
+  expect(occupied).toEqual({ counts: [8, 10], grounded: 18 });
   await page.getByRole("button", { name: "Compare", exact: true }).click();
   expect(await inspect()).toEqual(detail);
   await page.route(/\/branches(?:-[\w-]+)?\.webp$/, (route) =>
@@ -1382,6 +1418,8 @@ test("both approaches share one branch atlas and tolerate a missing pack", async
     maps: 1,
     count: 80,
     lots: false,
+    parked: false,
+    skyline: false,
     east: false,
     reflections: false,
     edges: false,

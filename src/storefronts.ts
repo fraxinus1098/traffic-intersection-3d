@@ -94,7 +94,13 @@ export function storefronts(site: Site) {
             mat2 local=mat2(f.x,-f.y,f.y,f.x);
             vec2 hit=abs(local*(q.xz-q.y*lotSun.xz/lotSun.y))-f.zw;
             shade=max(shade,1.-smoothstep(-.09,.09,max(hit.x,hit.y)));
-            vec2 gap=abs(local*q.xz)-f.zw;
+            vec2 bay=local*q.xz;
+            vec2 gap=abs(bay)-f.zw;
+            // Doors set inside the wall see less sky than the flush panes.
+            float inset=smoothstep(.4,1.5,bay.y-.9*f.w);
+            float inside=1.-smoothstep(-.1,.1,max(gap.x,gap.y-2.9));
+            cover=max(cover,.8*inset*inside);
+            shade=max(shade,inset*inside);
             cover=max(cover,(1.-smoothstep(-.4,1.4,max(gap.x,gap.y)))*exp(.27*q.y));
           }
           outgoingLight-=.92*shade*reflectedLight.directDiffuse;

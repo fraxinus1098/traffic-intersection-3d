@@ -1,3 +1,4 @@
+import { parking } from "./parking";
 import { grasses } from "./verge";
 import { embankments } from "./embankments";
 import { storefronts } from "./storefronts";
@@ -39,6 +40,12 @@ export function shrubs() {
     [404, -181, 1.5, -2.4, 10],
     [467, -120, 2.8, 0.4, 8],
     [388, -57, 3, 0.35, 8],
+    // Outside the lot returns, broken at the drives and light bases.
+    [-576, 43, 2.4, -0.4, 8],
+    [-616, 40, 2.4, 0.5, 7],
+    [-430, 44, 2.5, 0.12, 6],
+    [-434, -92, -2.6, 0.16, 9],
+    [-592, -94, 2.2, 0.06, 9],
   ]) {
     for (let i = 0; i < count; i++) {
       const h = 2 + random() * 2.7;
@@ -67,6 +74,7 @@ function forecourts(site: Site) {
     new T.MeshLambertMaterial(),
     128,
   );
+  const cars = parking();
   const posts: number[][] = [];
   const edges: number[][] = [];
   const matrix = new T.Matrix4();
@@ -127,8 +135,9 @@ function forecourts(site: Site) {
     }
     for (const x of [left, right])
       box(x, front + sign * 13, -0.26, 1, 25, 0.87, 0xb8b29f);
-    for (let x = left + 8; x < right - 5; x += 10) {
+    for (let x = left + 8, slot = 0; x < right - 5; x += 10, slot++) {
       if (x > -549 && x < -503) continue;
+      cars.stop(x, front, slot);
       box(x, front + sign * 4, -0.06, 6, 0.74, 0.56, 0xaaa494);
     }
     for (const x of [left + 11, right - 15]) {
@@ -143,7 +152,8 @@ function forecourts(site: Site) {
   boxes.name = "illustrative/west/lot-edges";
   boxes.count = count;
   group.add(boxes);
-  return { paving, posts, edges };
+  cars.finish(group);
+  return { paving, posts, edges, cars };
 }
 
 // Cache a directional projection for the ground on both approaches outside the main
@@ -157,7 +167,7 @@ export function roadsideLots(site: Site, trees: Tree[]) {
   mask.anisotropy = 4;
   const { banks, toes, toesFt } = embankments(site);
   const { edges: turfEdges, focus } = grasses(site.street, toesFt);
-  const { paving, posts, edges } = forecourts(site);
+  const { paving, posts, edges, cars } = forecourts(site);
   const shops = storefronts(site);
   const surface = (name: string) =>
     (
@@ -306,6 +316,7 @@ export function roadsideLots(site: Site, trees: Tree[]) {
       ctx.restore();
     }
     // Contact and short directional shadows on the paving.
+    cars.shade(ctx, dx, dy);
     for (const [x, y, w, d, h] of edges) {
       ctx.fillRect(x - w / 2 - 0.25, y - d / 2 - 0.25, w + 0.5, d + 0.5);
       ctx.fillRect(x + dx * h - w / 2, y + dy * h - d / 2, w, d);

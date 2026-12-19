@@ -1,3 +1,4 @@
+import { frontageTrees, rooflines } from "./skyline";
 import { shrubs } from "./roadsideLots";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -288,11 +289,13 @@ export function foliage(map: T.Texture, fallback: T.Group, street: T.Group) {
     horizon.setMatrixAt(count++, matrix);
   }
   horizon.count = count;
+  const frontage = frontageTrees(horizon);
+  street.add(rooflines());
   horizon.instanceColor!.needsUpdate =
     horizon.instanceMatrix.needsUpdate = true;
   const beds = shrubs();
   const west = [...westGroves(), ...beds.filter((t) => t.x < 0)];
-  const east = [...eastGroves(), ...beds.filter((t) => t.x > 0)];
+  const east = [...eastGroves(), ...beds.filter((t) => t.x > 0), ...frontage];
   const distantForms = [form(false, true), form(true, true)];
   // Keep opposite stands in separate batches for frustum culling.
   for (const [prefix, group] of [

@@ -1,6 +1,6 @@
 # Visual realism plan for SH 249 at Spring Cypress Road
 
-**Next up is Phase 4, roadside buildings, lots and distant approaches.** The [Phase 3 review](#phase-log) is complete. Start at Pole A and WB stop in dry daylight. See the [Phase 4 handoff](#phase-4-handoff). This document is the shared record for future chats on the `visual-realism` branch. The starting viewer is commit `cd93e40`.
+**Next up is Phase 5, evaluating indirect light and quality settings.** The [Phase 4 review](#phase-log) is complete. Start at EB stop and Opening in dry daylight. See the [Phase 5 handoff](#phase-5-handoff). This document is the shared record for future chats on the `visual-realism` branch. The starting viewer is commit `cd93e40`.
 
 Our goal is a convincing view of this Harris County intersection from a driver's seat or a sidewalk. Someone comparing the TxDOT layouts should be able to attribute each difference to the project. Start with dry daylight. A good result should hold up when the camera moves, the divider slides and the traffic demo is off.
 
@@ -19,8 +19,8 @@ Our goal is a convincing view of this Harris County intersection from a driver's
 | 1 | Daylight contact shadows, reflections and color | Complete |
 | 2 | Concrete, markings and hardware finishes | Complete |
 | 3 | Grass, embankments and tree depth | Complete |
-| 4 | Roadside buildings, lots and distant approaches | Ready |
-| 5 | Decision on real-time indirect light and quality settings | Planned |
+| 4 | Roadside buildings, lots and distant approaches | Complete |
+| 5 | Decision on real-time indirect light and quality settings | Ready |
 | 6 | Optional environmental motion and traffic | Planned |
 | 7 | Cinematic tour and final comparison | Planned |
 
@@ -158,6 +158,70 @@ Add the newest entry first. Summarize findings here so a new checkout can reprod
 - Checks passed, failures, unresolved risks and any deferred work
 - Next concrete action and phase
 ```
+
+### Phase 4 — Roadside buildings, lots and distant approaches · 2026-12-19 · Complete
+
+Started at `98b0891` on `visual-realism`. Rebuilt Phase 3 for the control. At [Pole A](docs/images/proposed.jpg), the two lots were empty in the model. The southbound street photo shows parked vehicles between the storefronts and Spring Cypress. The northbound photo shows trees and roadside objects layered beyond the junction. The photos support that general character. The additions are [illustrative](ASSUMPTIONS.md#commercial-surroundings), shared by both layouts and independent of signal records.
+
+#### Findings and decisions
+
+- **Recess the doors within the existing shells.** [Context](src/context.ts) steps the glass back 2–3 ft at the ten existing entrances. [Facade details](src/facades.ts) add jambs, contrasting coping and canopy ribs. Service doors, vents and masonry bands divide the long wall on the left at [WB stop](docs/images/driver.jpg). In the first close view the recessed glass caught more sky than adjacent panes. The [storefront shader](src/storefronts.ts) now reduces light behind the wall plane under each canopy. The red entrance remains distinct in the last four seconds of the walk. Kept the two existing shell and glass batches, all 18 roof outlines and recorded heights.
+- **Populate the two western lots selectively.** The first north lot close-up showed why the cars needed curved wheel openings. [Parked cars](src/parking.ts) now reuse the procedural body with five steps around each arch. A ten-sided tyre left a small gap above the pad. Twelve sides put a vertex at ground level. The 18 cars share one draw and the existing lot shadow mask. Five new shrub runs break up the rows. Both 46 ft driveway gaps stay open. No additional utility runs, inferred striping, moving traffic or external assets.
+- **Keep distant trees below the signals.** The first tree cards reached the SB mast arm and looked flat against the NB branch models. The [revised skyline](src/skyline.ts) limits the new cutouts to 43 ft high and starts them at least 635 ft beyond the drawing edges. [Nearer trees](src/foliage.ts) use the branch atlas. Low roof groups interrupt the open horizon beside the storefronts. At EB the bridge still dominates and the new detail appears in small gaps between columns. The distant cards can look thin from the side. Keep these groups confined to street views.
+
+#### Desktop review
+
+Use the [Phase 0 setup](#reproduce-the-captures) with Node 22.17.0 in WSL and Windows Node 23.5.0 for native Chrome. Serve each production build on 5188 with `REVIEW_PORT=5188 REVIEW_CHANNEL=chrome`. Repeat the captures against `98b0891` with a separate label for the control.
+
+```sh
+node scripts/visual-review.mjs p4-accepted bench
+node scripts/visual-review.mjs p4-accepted frames
+node scripts/visual-review.mjs p4-accepted motion
+node scripts/visual-review.mjs p4-accepted approach
+node scripts/gallery.mjs overview existing proposed walk night driver channel northbound sunset traffic
+```
+
+Reviewed 27 stills, seven saved PNGs, 33 frames of the 16-second walk and 13 WB pan frames. The new context stayed behind the signals at all four driver presets. The [fresh Overview](docs/images/overview.jpg) and the return from street level retained their aerial blend. The loaded crowns and shell trim remain visible overhead. The additional planting, parking and distant silhouettes disappear with the street group.
+
+The Phase 2 WB and Channel pavement samples matched exactly across both layouts and the 35% and 65% splits. Changes, sheet 40 and both photo overlays matched the control pixel for pixel. The larger WB glare sample from Phase 2 retained 2,171 bright pixels in dry Low sun and 81 in damp Low sun. The dark underpass, crossing bars and Night indications remained legible. The `approach` task exercises Save PNG. Compare `north-lot` for the two recessed doors and parked cars, `south-lot` for the red frontage and `compare-low` for shaded glass. Refreshed ten [gallery views](README.md).
+
+#### Desktop cost
+
+Intel Core i7-9700K, NVIDIA GeForce GTX 1060 6 GB, ANGLE D3D11, headless Chrome 159.0.8154.112 at 1480 × 860, scale 1. A preview server stopped during the first benchmark. These results use a complete repeat. Median controls / detail across three fresh contexts were 1,416 / 1,468 ms at Overview and 1,434 / 2,034 ms at WB. Initial Overview transfer was 735,268 bytes (+2,846 from the Phase 3 log). The web build was 21,116,250 bytes (+6,218). Standalone HTML was 5,662,145 bytes (+1,214).
+
+For a paired comparison, serve the Phase 3 build on 5190 and this build on 5188. Open both in one browser with the street packs loaded and traffic off. As in Phase 3, alternate pages for nine batches at each pose. Time 12 warm renders and a one-pixel readback per batch, then divide by 12. The table shows the median. The ranges overlapped at every pose. The extra call in all five views draws the skyline. The parking batch also draws when the western lots are in view.
+
+| View | Phase 3 → 4 ms per render | Draw calls | Triangles |
+|---|---:|---:|---:|
+| Channel | 1.78 → 1.77 | 126 → 127 | 759,951 → 779,813 |
+| WB stop | 1.08 → 1.13 | 78 → 80 | 674,354 → 714,268 |
+| Pole A | 1.30 → 1.33 | 74 → 76 | 671,112 → 711,026 |
+| Crosswalk | 1.28 → 1.31 | 91 → 92 | 690,766 → 710,628 |
+| NB walk | 1.13 → 1.15 | 69 → 70 | 553,310 → 564,436 |
+
+| Ten-second sample | Frames | Median ms | p95 ms | Max ms |
+|---|---:|---:|---:|---:|
+| WB pan | 601 | 16.7 | 16.9 | 17.3 |
+| WB divider | 601 | 16.7 | 16.8 | 17.3 |
+| Island walk | 601 | 16.7 | 16.9 | 17.1 |
+| WB demo | 570 | 16.7 | 17.2 | 310.3 |
+| Opening demo | 591 | 16.7 | 17.2 | 64.2 |
+
+The pan, divider and walk clustered around the display refresh period. The first demo still paused at WB. Historical Phase 3 timings differ even for the same build, so compare the paired runs within this session. This machine alone cannot establish a minimum GPU or a quality default.
+
+#### Verification
+
+`npm run check`, `npm run build` and `npm run export` passed. Vite repeated its main chunk size warning. Both lighting manifests validated with their existing maps. The standalone HTML opened with networking disabled. Both GLBs and the KMZ passed export checks.
+
+All 36 tests passed with `npm test -- --workers=2` using native Chrome over a local Playwright connection, including movement and existing mobile coverage. The [approach test](tests/preview.spec.ts) checks the two occupied rows against the wheel stops, both driveway gaps, tyre contact, Compare and fallback without the branch atlas. A separate local check against the [approach sections](data/approaches.json) found the 35 roof components and 24 nearer trees clear of the road strips. Of 137 extra cutouts, 88 stand beyond the ends. The rest clear the unmarked pavement.
+
+After Playwright, `python3 scripts/check.py --pdf` verified 12 arm tips and 34 head symbols. Reviewed the equipment and surface overlays for sheets 24–27, 38 and 40–41, including the ramps and pad centres at both crossings. Also checked the existing paint on sheet 39 and the equipment references on sheets 23, 28 and 67. No plan records, road limits, engineering geometry, cameras or lighting presets changed.
+
+#### Phase 5 handoff
+
+Use this build as the current control. Begin with [EB stop and Opening](#desktop-review) at fixed daylight exposure. Compare those with the [Phase 1 treatment](#phase-1--ground-objects-in-daylight--2026-12-17--complete) and a half-resolution indirect-light trial. In [daylight.glsl](src/daylight.glsl) the bridge field already replaces irradiance near the deck and shades shaft contacts. Mask or blend that contribution before judging a second bounce. Check the right bank at [NB walk](docs/images/northbound.jpg) and the white parked car and recessed glass in the north lot as exposed controls.
+
+Turn the camera, move the divider across a bright car and dark doorway, resize the window and run the demo. Look for trails, clipped reflections and light crossing between layouts. Compare warm GPU times and fresh loads with the new pass off and on. Verify the direct path without floating-point targets, saved views, review overlays and offline exports. Drop the pass if the gain disappears in motion. Defer a quality selector until the alternatives show a useful visual and timing difference. Keep the initial demo pause for Phase 6.
 
 ### Phase 3 — Grass, embankments and tree depth · 2026-12-17 · Complete
 

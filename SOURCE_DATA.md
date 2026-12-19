@@ -121,6 +121,12 @@ The [bank finish](src/embankments.ts) uses the existing generated grass map, the
 
 The atlas loads on first street use. Both layouts and subsequent Overview views share it. The original generated trees remain available without the atlas. Neither the standalone HTML, GLBs nor KMZ include the atlas or the extra planting and parking detail. Saved PNGs with the new trees credit both artists. A locally generated 1024 × 128 strip of sky, tree silhouettes and ground colours supplies a moving reflection in the glass. It uses no additional image source. The eight detailed storefronts keep the ODbL footprints and USGS heights. See [placement and shading assumptions](ASSUMPTIONS.md#roadside-detail).
 
+## Commercial surroundings
+
+The [frontages](src/context.ts) reuse the eight selected rings and their existing edge indices from the 18 ODbL footprints credited above. The roof heights still come from the USGS summary. The registered USDA NAIP image guided the general distribution of distant roof silhouettes. The two credited street photos show parked vehicles, low storefronts and planting along the corridor. No business names, pixels, door measurements or vehicle locations were taken from them.
+
+[Parked vehicles](src/parking.ts) reuse this project's [procedural body shape](src/coachwork.ts) with simpler wheel arches. They require no traffic downloads. The additional trees use existing local foliage, including the generated horizon cutout. No new image assets or building records are required. See [commercial surroundings assumptions](ASSUMPTIONS.md#commercial-surroundings).
+
 ## Bridge daylight volume
 
 [Indirect daylight](data/daylight/indirect.png) is a locally generated 56 × 864 PNG of 84,486 bytes. It uses Three.js, the site's bridge geometry and the [Kloofendal sky derivative](#crossing-textures) by Greg Zaal and Jarod Guest, Poly Haven CC0. Each RGB channel stores the square root of irradiance divided by four, computed as `sqrt(max(E, 0) / 4)`. Each direction has three horizontal slices. The directions are −X, +X, −Y, +Y, −Z and +Z in Three.js coordinates. The [manifest](data/daylight/manifest.json) pins the PNG and its inputs. Vite checks these independently of the shaft map. See [preparation and review](VISUAL_PLAN.md#regenerate-bridge-lighting) and [assumptions](ASSUMPTIONS.md#bridge-daylight-volume).

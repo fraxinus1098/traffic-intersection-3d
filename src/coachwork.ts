@@ -8,14 +8,16 @@ export function bodyShell(
   length: number,
   belt: number,
   r: number,
+  archSteps = 20,
 ) {
   const stations = new Set<number>([0]);
   for (const side of [-1, 1]) {
     for (const d of [0, 0.035, 0.1, 0.2, 0.36])
       stations.add(side * (length / 2 - d));
-    for (let i = 0; i <= 20; i++)
+    for (let i = 0; i <= archSteps; i++)
       stations.add(
-        side * length * 0.315 + (r + 0.064) * Math.cos((i * Math.PI) / 20),
+        side * length * 0.315 +
+          (r + 0.064) * Math.cos((i * Math.PI) / archSteps),
       );
   }
   const skin: number[] = [],

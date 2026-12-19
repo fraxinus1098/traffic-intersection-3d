@@ -1,3 +1,4 @@
+import { portal, serviceWall } from "./facades";
 import { utilities } from "./corridors";
 import blocks from "../data/buildings.json";
 import * as T from "three";
@@ -129,15 +130,7 @@ function buildings() {
       glass.set(shop ? "#455350" : cafe ? "#394445" : "#525960");
     }
     const roof = h - (shop ? 2.2 : cafe ? 1.6 : office ? 2.7 : 0);
-    add(
-      new T.ExtrudeGeometry(shape, {
-        depth: roof - 0.55,
-        bevelEnabled: false,
-      }).rotateX(-Math.PI / 2),
-      stone,
-      1,
-      0.62,
-    );
+    const wall: T.Vector2[] = [];
     add(
       new T.ExtrudeGeometry(shape, { depth: 0.48, bevelEnabled: false })
         .rotateX(-Math.PI / 2)
@@ -147,6 +140,7 @@ function buildings() {
     for (let i = 0; i < block.ringFt.length; i++) {
       const [x, y] = block.ringFt[i],
         [a, b] = block.ringFt[(i + 1) % block.ringFt.length];
+      wall.push(new T.Vector2(x, y));
       const length = Math.hypot(a - x, b - y);
       if (length === 0) continue;
       const panel = (
@@ -199,9 +193,7 @@ function buildings() {
           face(mid, top - 1.55, length, 0.25, 1.14, stone, 1.28);
         if (length < 13) continue;
         if (hall && !entry) {
-          // Service wall with recessed joints facing the lot.
-          for (let s = 5; s < length; s += 17)
-            face(s, roof / 2, 0.62, roof - 2, 0.68, stone, 0.78);
+          serviceWall(face, length, roof, stone, accent);
           continue;
         }
         const bays = Math.max(1, Math.floor((length - 4) / (hall ? 14 : 6)));
@@ -218,8 +210,37 @@ function buildings() {
           const opening = j === door,
             sill = opening ? 0.28 : 1.75;
           const width = step - (office ? 1.65 : 0.65);
+          const inset = opening ? (hall ? 3 : office ? 2.5 : 2) : 0;
+          if (opening) {
+            // Only the door bay steps back. Use the original ring for the
+            // roof, building placement, collision and ground shadow.
+            const dx = (a - x) / length,
+              dy = (b - y) / length;
+            for (const [along, depth] of [
+              [-1, 0],
+              [-1, inset],
+              [1, inset],
+              [1, 0],
+            ]) {
+              const u = s + (along * width) / 2;
+              wall.push(
+                new T.Vector2(x + u * dx + depth * dy, y + u * dy - depth * dx),
+              );
+            }
+            portal(
+              face,
+              s,
+              width,
+              lintel,
+              top,
+              inset,
+              stone,
+              accent,
+              cafe || shop,
+            );
+          }
           add(
-            panel(s, (sill + lintel) / 2, width, lintel - sill, 0.36),
+            panel(s, (sill + lintel) / 2, width, lintel - sill, 0.36, inset),
             glass.clone().multiplyScalar(0.63 + panes() * 0.86),
             1.14,
             0.19,
@@ -236,9 +257,18 @@ function buildings() {
               0.9,
             );
             if (opening)
-              face(s + sign * 0.38, 3.7, 0.09, 1.9, 0.6, trim, 2.2, -0.34);
+              face(
+                s + sign * 0.38,
+                3.7,
+                0.09,
+                1.9,
+                0.6,
+                trim,
+                2.2,
+                inset - 0.34,
+              );
           }
-          face(s, lintel - 1.25, width, 0.15, 0.52, accent);
+          face(s, lintel - 1.25, width, 0.15, 0.52, accent, 1, inset);
           if (hall && entry) {
             // Divide the wide panes at the public end of the service wall.
             for (const side of [-1, 1])
@@ -249,11 +279,13 @@ function buildings() {
                 lintel - sill,
                 0.54,
                 accent,
+                1,
+                inset,
               );
           }
           if (opening) {
-            face(s, lintel / 2, 0.18, lintel, 0.6, accent);
-            face(s, 0.51, width, 0.42, 0.6, trim);
+            face(s, lintel / 2, 0.18, lintel, 0.6, accent, 1, inset);
+            face(s, 0.51, width, 0.42, 0.6, trim, 1, inset);
           } else face(s, sill, width, 0.26, 0.97, stone);
         }
         face(mid, lintel + 0.32, length, 0.64, 0.98, stone, 0.68);
@@ -266,6 +298,21 @@ function buildings() {
           const center =
             (hall && bays > 5) || office ? 2 + step * (door + 0.5) : mid;
           const depth = shop ? 4.8 : 3.7;
+          // Contrasting coping and runners under the projecting edge.
+          face(center, lintel + 0.67, w, 0.19, 0.31, stone, 1.2, -depth * 0.95);
+          if (cafe || shop) {
+            for (let p = 2; p < w - 1; p += 3.5)
+              face(
+                center - w / 2 + p,
+                lintel + 0.14,
+                0.24,
+                0.24,
+                depth,
+                accent,
+                0.58,
+                -depth * 0.48,
+              );
+          }
           // Share the actual soffit planes with the optional shadow pass.
           // Local X/Z are east/south in feet, as on the shell mesh.
           const along = new T.Vector2(a - x, y - b).normalize();
@@ -357,6 +404,15 @@ function buildings() {
         add(panel(center, 2.25 + band, step, 0.5, 1.25), stone, 1, 0.35);
       }
     }
+    add(
+      new T.ExtrudeGeometry(new T.Shape(wall), {
+        depth: roof - 0.55,
+        bevelEnabled: false,
+      }).rotateX(-Math.PI / 2),
+      stone,
+      1,
+      0.62,
+    );
   }
   const mesh = new T.Mesh(
     mergeGeometries(parts),
