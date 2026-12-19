@@ -12,6 +12,7 @@ if (
     "bench",
     "traffic",
     "lighting",
+    "indirect",
     "bake",
     "daylight",
     "frames",
@@ -25,7 +26,7 @@ if (
   ].includes(task)
 )
   throw new Error(
-    "Usage: node scripts/visual-review.mjs LABEL [bench|traffic|lighting|bake|daylight|frames|motion|details|approach|terrain|presentation|cycle]",
+    "Usage: node scripts/visual-review.mjs LABEL [bench|traffic|lighting|indirect|bake|daylight|frames|motion|details|approach|terrain|presentation|cycle]",
   );
 const dir = "visual-review/" + label;
 await mkdir(dir, { recursive: true });
@@ -83,9 +84,9 @@ async function open(view, options = "", treatment, indirect) {
       if (!detail.isScene) return;
       let column, pole;
       detail.onAfterRender = (renderer, scene, camera) => {
-        // Exclude the auxiliary sky scene used to filter reflections.
+        // Ignore auxiliary scenes and offscreen passes of the main scene.
         column ??= scene.getObjectByName("shared/bridge/column");
-        if (!column) return;
+        if (!column || renderer.getRenderTarget()) return;
         window.frame = { renderer, scene, camera };
         window.framesDrawn++;
         if (!window.detailMs) {
@@ -276,6 +277,90 @@ async function lightingMotion() {
     dir + "/lighting.json",
     JSON.stringify(report, null, 2) + "\n",
   );
+}
+
+// Keep the divider itself out of the captures. Each half should agree with
+// its full-width layout all the way up to the cut, even after resizing.
+async function indirect() {
+  const folder = dir + "/indirect";
+  await mkdir(folder, { recursive: true });
+  for (const [name, view, pose] of [
+    ["opening", "EB stop", "-6,1.6,-6,-37,4,-9,1"],
+    ["lot", "Pole A", "-103,1.6,-9,-137,3,-28,1"],
+  ]) {
+    const page = await open(view, "&pose=" + pose, streetDetail);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addStyleTag({ content: "section > :not(.stage) { opacity:0 }" });
+    const save = async (id) => {
+      await page.screenshot({
+        clip: await page.locator(".stage canvas").boundingBox(),
+        path: folder + "/" + name + "-" + id + ".png",
+      });
+    };
+    await save("proposed");
+    await click(page, "existing");
+    await save("existing");
+    await click(page, "Compare");
+    for (const position of ["32", "55", "65"]) {
+      await page.getByLabel("Comparison divider").fill(position);
+      await save(position);
+    }
+    for (const [id, size] of [
+      ["resized", { width: 1279, height: 801 }],
+      ["restored", viewport],
+    ]) {
+      await page.setViewportSize(size);
+      // ResizeObserver may still be holding the previous drawing buffer.
+      await page.waitForFunction(
+        (width) => window.frame.renderer.domElement.width === width,
+        size.width,
+      );
+      await save(id);
+    }
+    await click(page, "proposed");
+    for (const key of ["ArrowRight", "ArrowLeft"]) {
+      for (let i = 1; i <= 4; i++) {
+        // A key tap only, independent of the real-time turn loop.
+        await page.evaluate((key) => {
+          window.dispatchEvent(new KeyboardEvent("keydown", { key }));
+        }, key);
+        await save(key + i);
+      }
+    }
+    if (name === "opening") {
+      await page.evaluate(() => {
+        performance.now = () => 0;
+      });
+      await tool(page, "Traffic demo");
+      // Starting the demo resets the preset. Restore the shared pose and
+      // wait for the two passing westbound vehicles before stepping time.
+      await page.evaluate((pose) => {
+        const { camera } = window.frame;
+        const values = pose.split(",").map(Number);
+        camera.position.fromArray(values);
+        camera.lookAt(...values.slice(3, 6));
+        performance.now = () => 28500;
+      }, pose);
+      await page.waitForFunction(() =>
+        [0, 1].every(
+          (i) =>
+            window.frame.scene
+              .getObjectByName("illustrative/car/west/1/" + i)
+              .getObjectByName("illustrative/procedural")?.visible === false,
+        ),
+      );
+      for (let t = 28.5; t <= 31.5; t += 0.5) {
+        await page.evaluate(async (time) => {
+          performance.now = () => time * 1000;
+          await new Promise(requestAnimationFrame);
+        }, t);
+        await save("traffic-" + t);
+      }
+      await click(page, "Stop demo");
+    }
+    await page.close();
+    console.log(name);
+  }
 }
 
 async function measureMotion(report, modes) {
@@ -760,6 +845,7 @@ async function details(page) {
 try {
   if (["bench", "traffic", "all"].includes(task)) await bench();
   if (task === "lighting") await lightingMotion();
+  else if (task === "indirect") await indirect();
   else if (task === "terrain") await terrain();
   else if (task === "daylight") {
     const { reviewDaylight } = await import("./daylight-review.mjs");

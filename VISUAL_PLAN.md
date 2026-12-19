@@ -1,6 +1,6 @@
 # Visual realism plan for SH 249 at Spring Cypress Road
 
-**Next up is Phase 5, evaluating indirect light and quality settings.** The [Phase 4 review](#phase-log) is complete. Start at EB stop and Opening in dry daylight. See the [Phase 5 handoff](#phase-5-handoff). This document is the shared record for future chats on the `visual-realism` branch. The starting viewer is commit `cd93e40`.
+**Next up is Phase 6, optional motion and traffic.** The [Phase 5 review](#phase-log) kept the existing daylight and automatic detail. Start by measuring the first traffic pause at WB stop and Opening. See the [Phase 6 handoff](#phase-6-handoff). This document is the shared record for future chats on the `visual-realism` branch. The starting viewer is commit `cd93e40`.
 
 Our goal is a convincing view of this Harris County intersection from a driver's seat or a sidewalk. Someone comparing the TxDOT layouts should be able to attribute each difference to the project. Start with dry daylight. A good result should hold up when the camera moves, the divider slides and the traffic demo is off.
 
@@ -20,8 +20,8 @@ Our goal is a convincing view of this Harris County intersection from a driver's
 | 2 | Concrete, markings and hardware finishes | Complete |
 | 3 | Grass, embankments and tree depth | Complete |
 | 4 | Roadside buildings, lots and distant approaches | Complete |
-| 5 | Decision on real-time indirect light and quality settings | Ready |
-| 6 | Optional environmental motion and traffic | Planned |
+| 5 | Decision on real-time indirect light and quality settings | Complete |
+| 6 | Optional environmental motion and traffic | Ready |
 | 7 | Cinematic tour and final comparison | Planned |
 
 ## Why these priorities
@@ -117,7 +117,7 @@ node scripts/visual-review.mjs p0-base
 node scripts/visual-review.mjs p0-base traffic
 ```
 
-Other tasks include `bench`, `frames`, `motion`, `details`, `approach`, `terrain`, `lighting`, `presentation` and `cycle`. The scripts default to Playwright Chromium. For hardware measurements serve the build with `npm run preview -- --host 127.0.0.1 --port 5188 --strictPort` and set `REVIEW_CHANNEL=chrome REVIEW_PORT=5188` when running the review or gallery script. Verify the reported renderer. Compare results only on the same hardware and browser.
+Other tasks include `bench`, `frames`, `motion`, `details`, `approach`, `terrain`, `lighting`, `indirect`, `presentation` and `cycle`. Use `indirect` with the local traffic models for daylight comparisons through turns, divider changes, resizing and two passing vehicles. The scripts default to Playwright Chromium. For hardware measurements serve the build with `npm run preview -- --host 127.0.0.1 --port 5188 --strictPort` and set `REVIEW_CHANNEL=chrome REVIEW_PORT=5188` when running the review or gallery script. Verify the reported renderer. Compare results only on the same hardware and browser.
 
 When visuals change, refresh affected screenshots with `npm run gallery -- northbound sunset traffic` using the relevant names, or `npm run gallery` for all. Commit gallery images and credited source assets. When packaging changes, verify street packs, missing-asset fallback, offline operation, both GLBs, KMZ, saved PNGs and credits. Leave build products untracked.
 
@@ -158,6 +158,86 @@ Add the newest entry first. Summarize findings here so a new checkout can reprod
 - Checks passed, failures, unresolved risks and any deferred work
 - Next concrete action and phase
 ```
+
+### Phase 5 — Indirect light and quality settings · 2026-12-19 · Complete
+
+Started at `23b2eae` on `visual-realism`. **Drop the half-resolution screen-space global illumination (SSGI) pass. Keep the current automatic street detail and fallbacks.** The trial darkened already shaded beams and curbs and broke the exact pavement match at Channel. The viewer, gallery, plan records, assets and downloads stay as in Phase 4.
+
+#### Experiment and image comparisons
+
+Rebuilt Phase 4 as the control. The saved [Phase 1](#phase-1--ground-objects-in-daylight--2026-12-17--complete) EB and Opening views already separated the beams from the exit. Phase 4 retained that lighting and changed the pavement and surroundings. The road sample at Opening averaged 31.86 in Phase 1 and 30.63 in Phase 4. The fresh Opening matched Phase 4 exactly. EB differed by at most one RGB level.
+
+The local prototype captured each daylight street layout across the full field of view before applying the divider. It reused two 740 × 368 RGBA16F targets and one depth texture for the 1480 × 735 canvas. The shader reconstructed positions and normals from depth, gathered linear scene colour at 24 spiral offsets out to 4.8 m and rejected distant or offscreen samples. Four depth-weighted taps brought the result back to full resolution.
+
+To avoid counting baked light twice, the shader replaced up to 42% of the indirect diffuse term according to sample coverage, after the [bridge field](src/daylight.glsl) and [shaft lighting](src/bounce.ts). Direct sun, glossy reflections and ACES exposure 0.98 stayed fixed. Each frame used only current samples. The trial added a scene draw and a gather pass per layout, with about 5.2 MiB of shared target storage at this size. The rejected shader and timing hooks remain outside the viewer.
+
+These matched crops use 8-bit RGB. Positions are upper-left pixels. The first two rows use desktop screenshots. The others use the canvas alone.
+
+| Image and crop | Phase 4 → trial mean | Visual finding |
+|---|---:|---|
+| Opening, beams at (360, 145), 560 × 160 | 39.86 → 37.35 | The lower edges darkened. The treatment added little separation between girders. |
+| Opening, road at (350, 640), 600 × 90 | 30.63 → 30.60 | The exit and lane lines remained visible. Little light reached the road. |
+| North lot, white car at (375, 272), 450 × 260 | 133.62 → 133.58 | The car stayed bright. Most differences were in the glass beside it. |
+| North lot, entrance at (780, 230), 450 × 260 | 117.91 → 117.70 | Faint bands in the recessed panes were clearest in an amplified difference image. |
+| Opening, SUV at 28.5 s, (670, 454), 450 × 260 | 41.86 → 41.38 | Small changes around the mirror and through the rear window. No persistent trail as the sedan followed. |
+
+At EB stop and [NB walk](docs/images/northbound.jpg) the change concentrated under the deck. The exposed grass stayed similar. During turns and the island walk, the extra dark outlines were easier to see than any colour returning from adjacent surfaces. No clear improvement in moving reflections.
+
+The [WB patch](tests/preview.spec.ts) matched exactly across layouts and both splits. In the 360 × 120 Channel sample from (560, 600), the trial changed **670 of 43,200 pixels** by up to two levels between layouts. The 35% split matched Proposed there and the 65% split matched Existing. Each side sampled its own island, so the nearby layout affected a shared surface without leaking through the divider. The accepted viewer keeps all four samples identical.
+
+#### Desktop review
+
+Follow the [Phase 0 setup](#reproduce-the-captures) with the web build and export on port 5188. Use a fresh label for each build.
+
+```sh
+for task in bench frames motion approach indirect; do
+  node scripts/visual-review.mjs p5-base "$task" || break
+done
+```
+
+The new [indirect task](scripts/visual-review.mjs) captures Opening and the north lot without the interface. Compare each layout with the matching side of the 32%, 55% and 65% splits across the car and entrance. Resize to 1279 × 801 and back, turn right four times by 0.065 rad and return. Inspect seven frames from 28.5 to 31.5 s with both westbound models loaded. The first resize capture sometimes kept the previous canvas bounds. The runner now waits for the drawing buffer width and counts only onscreen draws. Both builds returned within one level of the starting images after the resize and turn sequences.
+
+The trial alone left a one-pixel strip of background at the far right at 32% and 55%. Three.js rounds scissor coordinates when set directly but floors them on return from a render target. The extra pass exposed the difference at fractional dividers. If testing another offscreen pass, restore the scissor explicitly and check both outer edges.
+
+Also compared the 27 regular stills, 33 frames of the 16-second walk, 13 WB pan frames and seven Save PNG views. Changes, sheet 40, photos, Night, Low sun and damp retained their review paths. Changes, both photo overlays and sheet 40 matched exactly. With `EXT_color_buffer_float` suppressed, both builds skipped the filtered environment and local reflections, kept the shaft atlas and rendered Channel in Compare before and after resizing.
+
+#### Cost and quality decision
+
+Intel Core i7-9700K, GeForce GTX 1060 6 GB, ANGLE D3D11, headless Chrome 159.0.8154.112, 1480 × 860, scale 1. In one browser, rotate the order of three local builds across nine batches of 12 warm draws per view, traffic off. Use WebGL 2 disjoint timer queries around each batch and read back one pixel afterwards. These medians are GPU milliseconds per render, excluding readback, presentation and cold shader compilation. The fallback build used an empty optional image list in [crossing.ts](src/crossing.ts) with the shaft map still installed.
+
+| View | Generated fallback | Phase 4 | SSGI trial |
+|---|---:|---:|---:|
+| Opening | 17.81 | 27.67 | 39.73 |
+| EB stop | 22.15 | 17.46 | 31.66 |
+| NB walk | 11.75 | 13.12 | 28.75 |
+| WB stop | 12.55 | 15.62 | 20.79 |
+| Channel | 23.59 | 27.91 | 40.81 |
+| North lot | 8.17 | 14.00 | 26.16 |
+
+Timing varied widely. An earlier run stopped after WB because the local timing script looked for “Channel” under its internal name. The table uses the complete repeat with “Turn lane”. In the first run, Phase 4 → trial medians were 1.82 → 3.13 ms at Opening, 1.38 → 2.84 at EB, 1.22 → 2.24 at NB walk and 1.01 → 1.97 at WB. The repeat even ranged from 4.01 to 49.63 ms within the Opening trial. Both runs showed higher medians with SSGI. The size of the penalty is uncertain.
+
+**Defer Standard, High and Cinematic controls.** The generated fallback removes the scanned pavement, HDR sky, bridge volume and detailed planting. The lighter bridge opening and empty north lot make it a poor visual match for the web view. It saved time in five views but was slower at EB in the repeat. The accepted street packs still load on demand. The trial supplied no convincing Cinematic option. Keep layout and lighting independent of quality. Reconsider a lower-cost option if a slower desktop shows sustained frame drops during navigation. No minimum GPU or new default follows from this machine.
+
+| Median of three fresh contexts | Control | SSGI trial |
+|---|---:|---:|
+| Overview controls / detail, ms | 1,444 / 1,493 | 1,451 / 1,506 |
+| WB controls / detail, ms | 1,432 / 2,078 | 1,430 / 2,408 |
+| Overview transfer, bytes | 735,268 | 736,473 |
+| Web build, bytes | 21,116,250 | 21,119,917 |
+
+The standalone HTML stayed at 5,662,145 bytes. Ten-second WB pan, divider and walk runs had 16.7 ms median intervals in both builds. First WB demo maxima were 255 ms in the control and 2,684 ms in the trial. Opening rose from 80 to 730 ms. The prototype installed receiver hooks on visible materials, which could trigger additional compilation after actor warm-up. Treat those stalls as first-use observations. They do not isolate the cost of the shader.
+
+#### Verification
+
+`npm run check`, `npm run build` and `npm run export` passed. Vite repeated its main chunk warning. Both lighting manifests validated. The offline HTML opened with networking disabled. Both GLBs and the KMZ passed export checks. Geometry and data did not change, so no PDF audit or gallery refresh was needed.
+
+All 36 tests passed across two runs of `npm test` using native Chrome through a local Playwright connection, including movement, mobile coverage, shared views, credited PNGs and fallback paths. The first process received SIGTERM after 23 passes. The remaining 13 ran from `tests/preview.spec.ts:858` onwards. The interrupted trial capture also passed on repeat.
+
+#### Phase 6 handoff
+
+Start with `node scripts/visual-review.mjs p6-start traffic` on the accepted build. Repeat WB and Opening with the same cached actors and clock offsets. In [trafficModels.ts](src/trafficModels.ts) time the first request, decode, instance preparation and shader warm-up separately from the first visible draw in [viewer.ts](src/viewer.ts). Check for simultaneous requests as several cars come within 68 m. Try staggering preparation while the procedural models stay visible. Keep the initial page load free of traffic downloads.
+
+Use `indirect` for the two passing vehicles and `cycle` for the whole illustrative 52-second example. Verify the static view returns when stopped and repeat the 16-second walk. Try one optional motion change at a time after resolving or measuring the pause. Keep the current daylight as the control.
 
 ### Phase 4 — Roadside buildings, lots and distant approaches · 2026-12-19 · Complete
 
