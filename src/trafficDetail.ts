@@ -9,11 +9,25 @@ const urls = import.meta.glob<string>("../data/traffic/*.gltf", {
   eager: true,
 });
 
-export async function loadActor(id: string) {
+export async function fetchActor(id: string) {
   const url = urls["../data/traffic/" + id + ".gltf"];
   if (!url) return;
+  // The local glTFs embed all buffers and textures. Fetch in parallel, but
+  // defer parsing until a nearby slot gets a turn. Share the decoded source.
+  const response = await fetch(url);
+  if (!response.ok) throw Error(response.statusText);
+  let data = await response.text();
+  let source: Promise<T.Group> | undefined;
+  return () => {
+    source ??= decodeActor(id, data);
+    data = "";
+    return source;
+  };
+}
+
+async function decodeActor(id: string, data: string) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const { scene, asset } = await loader.loadAsync(url);
+  const { scene, asset } = await loader.parseAsync(data, "");
   scene.userData.title = (asset.extras as { title: string }).title;
   scene.name = "illustrative/detail/" + id;
   scene.traverse((o) => {

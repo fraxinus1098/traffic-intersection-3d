@@ -310,7 +310,10 @@ export function trafficModels(warm: (model: T.Group) => Promise<void>) {
   // A single request per type. The two crossings have independent skeletons.
   // Keep the procedural body until the first fully posed frame is ready.
   type Detail = typeof import("./trafficDetail");
-  const requests = new Map<string, Promise<T.Group | undefined>>();
+  const requests = new Map<string, ReturnType<Detail["fetchActor"]>>();
+  const requestRangeM = 68;
+  const pending: { parent: T.Group; run: () => Promise<void> }[] = [];
+  let busy = false;
   const slots: ((eye: T.Vector3) => void)[] = [];
   let disposed = false,
     night = false;
@@ -327,22 +330,28 @@ export function trafficModels(warm: (model: T.Group) => Promise<void>) {
     slots.push((eye) => {
       if (!parent.visible) return;
       const range = eye.distanceTo(parent.position);
-      if (!requested && range < 68) {
+      if (!requested && range < requestRangeM) {
         requested = true;
+        const fallback = (error: unknown) =>
+          console.warn("Using procedural traffic for", id, error);
         void import("./trafficDetail")
           .then(async (module) => {
-            if (!requests.has(id)) requests.set(id, module.loadActor(id));
-            const source = await requests.get(id);
-            if (!source || disposed) return;
-            const model = prepare(module, source);
-            model.visible = false;
-            original.parent!.add(model);
-            await warm(model);
-            detail = model;
+            if (disposed) return;
+            if (!requests.has(id)) requests.set(id, module.fetchActor(id));
+            const decode = await requests.get(id);
+            if (!decode || disposed) return;
+            const install = async () => {
+              const source = await decode();
+              if (disposed) return;
+              const model = prepare(module, source);
+              model.visible = false;
+              original.parent!.add(model);
+              await warm(model);
+              detail = model;
+            };
+            pending.push({ parent, run: () => install().catch(fallback) });
           })
-          .catch((error) => {
-            console.warn("Using procedural traffic for", id, error);
-          });
+          .catch(fallback);
       }
       original.visible = !detail || range > 54;
       if (detail) {
@@ -409,6 +418,27 @@ export function trafficModels(warm: (model: T.Group) => Promise<void>) {
     focus(eye: T.Vector3) {
       used.clear();
       for (const update of slots) update(eye);
+      // Admit at most one instance per demo tick. While it decodes and
+      // compiles, keep drawing the procedural models. Stop suspends the queue.
+      if (busy || !pending.length) return;
+      let closest = requestRangeM,
+        next = -1;
+      for (let i = 0; i < pending.length; i++) {
+        const { parent } = pending[i];
+        const range = eye.distanceTo(parent.position);
+        if (parent.visible && range < closest) {
+          closest = range;
+          next = i;
+        }
+      }
+      if (next < 0) return;
+      busy = true;
+      void pending
+        .splice(next, 1)[0]
+        .run()
+        .finally(() => {
+          busy = false;
+        });
     },
     credits: () => [...used],
     dispose() {

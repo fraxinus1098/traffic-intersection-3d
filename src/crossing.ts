@@ -170,6 +170,8 @@ export function crossing(
     hasConcrete = false;
   let field: ReturnType<typeof daylight> | undefined;
   let actors: T.Group | undefined;
+  const breeze = { value: -1 };
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let lots: ReturnType<typeof roadsideLots> | undefined;
   let trim: ReturnType<typeof streetDetails> | undefined;
   let shadows: ReturnType<typeof streetShadows> | undefined;
@@ -244,7 +246,10 @@ export function crossing(
     if (branches) {
       const atlas = texture(branches);
       atlas.colorSpace = T.SRGBColorSpace;
-      lots = roadsideLots(site, foliage(atlas, site.trees, site.street));
+      lots = roadsideLots(
+        site,
+        foliage(atlas, site.trees, site.street, breeze),
+      );
       maps.push(lots.mask, lots.reflection);
       if (!dome || preset === "low")
         lots.update(preset, sky.uniforms.sunDir.value);
@@ -267,7 +272,8 @@ export function crossing(
     layout(condition: Condition) {
       shadows?.layout(condition);
     },
-    focus(street: boolean, eye: T.Vector3, changes: boolean) {
+    focus(street: boolean, eye: T.Vector3, changes: boolean, phase = -1) {
+      breeze.value = street && !changes && !reducedMotion.matches ? phase : -1;
       active.value = Number(street && !changes);
       if (street) lots?.focus(eye);
       air.focus(eye, preset, street && !changes);

@@ -215,7 +215,12 @@ function eastGroves() {
   return trees;
 }
 
-export function foliage(map: T.Texture, fallback: T.Group, street: T.Group) {
+export function foliage(
+  map: T.Texture,
+  fallback: T.Group,
+  street: T.Group,
+  breeze: T.IUniform<number>,
+) {
   const random = randomSequence(99);
   const leaves = new T.MeshLambertMaterial({
     map,
@@ -225,6 +230,26 @@ export function foliage(map: T.Texture, fallback: T.Group, street: T.Group) {
     alphaToCoverage: true,
   });
   leaves.onBeforeCompile = (shader) => {
+    // Bend only the free end of each spray, after instancing so the wind
+    // has a common direction in metres. Whole waves wrap with the demo.
+    shader.uniforms.breeze = breeze;
+    shader.vertexShader =
+      "uniform float breeze;\n" +
+      shader.vertexShader.replace(
+        "#include <project_vertex>",
+        T.ShaderChunk.project_vertex.replace(
+          "mvPosition = instanceMatrix * mvPosition;",
+          `
+        mvPosition = instanceMatrix * mvPosition;
+        if (breeze >= 0.) {
+          float t = 6.2831853 * breeze;
+          float gust = dot(mvPosition.xz, vec2(.19, .11));
+          float wave = .72*sin(11.*t - gust) + .28*sin(29.*t + 4.*position.y - 2.*gust);
+          float reach = min(.035, .01 * length(instanceMatrix[0].xyz));
+          mvPosition.xz += vec2(.88,.47) * reach * smoothstep(.01,.99,uv.y) * wave;
+        }`,
+        ),
+      );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <map_fragment>",

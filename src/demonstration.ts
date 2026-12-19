@@ -30,6 +30,7 @@ export function demonstration(
     new T.MeshBasicMaterial({ toneMapped: false, color: 0x22ff9a }),
   ];
   const models = trafficModels(warm);
+  let phase = 0;
   const motions = routes.roads.map(
     ({ pathFt, stopsFt, poles, greenStart, id }, road) => {
       const start = point(pathFt[0], 0),
@@ -58,22 +59,33 @@ export function demonstration(
           const range = stopsFt.length > 1 ? 58 : 86;
           const maxInbound = Math.min(range, start.distanceTo(stop) - 2.8);
           const maxOutbound = Math.min(range, end.distanceTo(stop) - 2.8);
-          return (elapsed: number) => {
+          return (elapsed: number, eye: T.Vector3) => {
             const t = elapsed - i * 1.35;
             const delta = t < 15 ? travel(t) : -travel(34 - t);
             roll(delta, t <= 0 || t >= 30);
-            vehicle.visible = delta < maxOutbound && delta > -maxInbound;
+            // Some driver eyes sit in the example lane. Leave that run
+            // free for the viewer instead of passing a cabin through the eye.
+            const dx = eye.x - stop.x,
+              dz = eye.z - stop.z;
+            const along = dx * dir.x + dz * dir.z;
+            const inLane =
+              eye.y < 2.1 &&
+              Math.abs(dx * dir.z - dz * dir.x) < 1.4 &&
+              along > -maxInbound - 3 &&
+              along < maxOutbound + 3;
+            vehicle.visible =
+              !inLane && delta < maxOutbound && delta > -maxInbound;
             vehicle.position.copy(stop).addScaledVector(dir, delta);
           };
         }),
       );
-      return (time: number) => {
+      return (time: number, eye: T.Vector3) => {
         const elapsed =
           (time + routes.cycleSeconds - greenStart) % routes.cycleSeconds;
         const active = elapsed < 10 ? 2 : elapsed < 13 ? 1 : 0;
         for (const { mesh, index, on } of lamps)
           mesh.material = active === index ? on : off;
-        queue.forEach((update) => update(elapsed));
+        queue.forEach((update) => update(elapsed, eye));
       };
     },
   );
@@ -130,6 +142,9 @@ export function demonstration(
   });
   return {
     group,
+    get phase() {
+      return group.visible ? phase : -1;
+    },
     night: models.night,
     credits: models.credits,
     reset() {
@@ -145,8 +160,9 @@ export function demonstration(
     },
     update(seconds: number, eye: T.Vector3) {
       const time = seconds % routes.cycleSeconds;
+      phase = time / routes.cycleSeconds;
       crossing.material = time >= 32 && time < 49 ? walk : hand;
-      motions.forEach((update) => update(time));
+      motions.forEach((update) => update(time, eye));
       people.forEach((update) => update(time));
       models.focus(eye);
     },

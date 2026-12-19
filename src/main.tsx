@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import south from "../data/southbound.json";
 import north from "../data/northbound.json";
 import prior from "../data/existing.json";
+import routes from "../data/demo.json";
 import layers from "../data/layers.json";
 import photos from "../data/photos.json";
 import type { Photo, Sheet } from "./review";
@@ -252,7 +253,13 @@ function App() {
   const [walking, setWalking] = useState(false);
   const [travel, setTravel] = useState<Travel>("");
   const [help, openHelp] = useState(true);
-  const [demo, setDemo] = useState(false);
+  const [demo, setDemo] = useState<{
+    view: View;
+    mode: Display;
+    photo: Photo | "";
+    sheet: Sheet | "";
+    restore: () => void;
+  } | null>(null);
   const [photo, setPhoto] = useState<Photo | "">(initialPhoto ?? "");
   const [sheet, setSheet] = useState<Sheet | "">(
     initialPhoto ? "" : (initialSheet ?? ""),
@@ -568,8 +575,36 @@ function App() {
 
     if (demo) {
       viewer.current?.traffic(false);
-      setDemo(false);
+      setDemo(null);
     }
+  }
+  function toggleDemo() {
+    const scene = viewer.current;
+    if (!scene) return;
+    if (demo) {
+      // Only an explicit Stop returns to the starting view. Choosing a
+      // different camera or layout ends playback at the requested view.
+      go(demo.view, demo.mode);
+      demo.restore();
+      if (demo.sheet) {
+        setSheet(demo.sheet);
+        scene.sheet(demo.sheet, opacity);
+      }
+      if (demo.photo) {
+        changeLighting("day");
+        setPhoto(demo.photo);
+        scene.setPhoto(demo.photo);
+      }
+      return;
+    }
+    stopTour();
+    const restore = scene.bookmark();
+    const next = view === "Overview" ? "Southbound" : view;
+    go(next, "proposed");
+    if (!photo && next === view) restore();
+    scene.traffic(true);
+    setDemo({ view, mode, photo, sheet, restore });
+    openTools(false);
   }
   function stopTour() {
     setStep(-1);
@@ -605,7 +640,7 @@ function App() {
     } else if (layout !== mode) {
       if (demo) {
         viewer.current?.traffic(false);
-        setDemo(false);
+        setDemo(null);
       }
       setResult([]);
       setMode(layout);
@@ -702,7 +737,7 @@ function App() {
                 setResult([]);
                 if (demo) {
                   viewer.current?.traffic(false);
-                  setDemo(false);
+                  setDemo(null);
                 }
                 if (sheet) {
                   const next = matchingSheet(sheet, m);
@@ -873,20 +908,7 @@ function App() {
                   {preset === "low" ? "Low sun" : "Night"}
                 </button>
               ))}
-              <button
-                aria-pressed={demo}
-                onClick={() => {
-                  if (demo) {
-                    viewer.current?.traffic(false);
-                    setDemo(false);
-                  } else {
-                    go(view === "Overview" ? "Southbound" : view, "proposed");
-                    viewer.current?.traffic(true);
-                    setDemo(true);
-                    openTools(false);
-                  }
-                }}
-              >
+              <button aria-pressed={!!demo} onClick={toggleDemo}>
                 {demo ? "Stop demo" : "Traffic demo"}
               </button>
             </div>
@@ -933,7 +955,8 @@ function App() {
                       light === "low" && "Illustrative low sun",
                       showFilm && damp && "Damp pavement",
                       walking && "Illustrative walk",
-                      demo && "Example timing · H/R held red",
+                      demo &&
+                        `Illustrative ${routes.cycleSeconds} s cycle · H/R held red`,
                     ]
                       .filter(Boolean)
                       .join(" · "),
@@ -1236,15 +1259,12 @@ function App() {
           ) : demo ? (
             <>
               <small>Illustrative traffic</small>
-              <strong>Example timing</strong>
+              <strong>{routes.cycleSeconds}-second example</strong>
               <span>Through traffic and crossings · H/R held red</span>
               <button
                 className="dismiss"
                 aria-label="Stop demo"
-                onClick={() => {
-                  viewer.current?.traffic(false);
-                  setDemo(false);
-                }}
+                onClick={toggleDemo}
               >
                 ×
               </button>

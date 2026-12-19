@@ -1905,3 +1905,70 @@ test("presentation reflections are isolated across Compare and reset in daylight
   await expect(button("Damp pavement")).toHaveCount(0);
   await expect(page).not.toHaveURL(/damp=/);
 });
+
+test("traffic leaves the driver's lane clear and Stop restores a shared comparison", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto(
+    "/?view=EB+stop&layout=split&divider=0.35&pose=-67,1.2,10.4,-37,4,9,1.3&labels=off",
+  );
+  await expect(button("Tools")).toBeEnabled({ timeout: 30000 });
+  const pose = () =>
+    page.evaluate(() => {
+      const { camera } = window.frame;
+      return [
+        ...camera.position.toArray(),
+        ...camera.quaternion.toArray(),
+        camera.zoom,
+      ];
+    });
+  const before = await pose();
+  await page.evaluate(() => {
+    performance.now = () => 0;
+  });
+  await button("Tools").click();
+  await button("Traffic demo").click();
+  await expect(page.locator("aside")).toContainText("52-second example");
+  expect(await pose()).toEqual(before);
+  const step = (seconds: number) =>
+    page.evaluate(async (time) => {
+      performance.now = () => time * 1000;
+      await new Promise(requestAnimationFrame);
+      const { scene, renderer } = window.frame;
+      const cars: string[] = [];
+      scene.traverseVisible((o) => {
+        if (o.name.startsWith("illustrative/car/")) cars.push(o.name);
+      });
+      const tree = scene.getObjectByName("shared/trees/crowns/pine") as Mesh;
+      const props =
+        tree &&
+        (renderer.properties.get(tree.material as import("three").Material) as {
+          uniforms?: Record<string, import("three").IUniform>;
+        });
+      return { cars, wind: props?.uniforms?.breeze?.value };
+    }, seconds);
+  const first = await step(2);
+  expect(first.cars.length).toBeGreaterThan(0);
+  expect(
+    first.cars.some((name) => name.startsWith("illustrative/car/east/0/")),
+  ).toBe(false);
+  if (existsSync("data/foliage/branches.webp")) {
+    await expect.poll(async () => (await step(13)).wind).toBe(0.25);
+    expect((await step(52)).wind).toBe(0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    expect((await step(15)).wind).toBe(-1);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    expect((await step(26)).wind).toBe(0.5);
+  }
+  await page.keyboard.press("-");
+  expect(await pose()).not.toEqual(before);
+  await button("Stop demo").click();
+  await expect(page.getByLabel("Comparison divider")).toHaveValue("35");
+  expect(await pose()).toEqual(before);
+  const stopped = await step(35);
+  expect(stopped.cars).toEqual([]);
+  if (existsSync("data/foliage/branches.webp")) expect(stopped.wind).toBe(-1);
+});

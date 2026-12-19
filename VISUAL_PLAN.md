@@ -1,6 +1,6 @@
 # Visual realism plan for SH 249 at Spring Cypress Road
 
-**Next up is Phase 6, optional motion and traffic.** The [Phase 5 review](#phase-log) kept the existing daylight and automatic detail. Start by measuring the first traffic pause at WB stop and Opening. See the [Phase 6 handoff](#phase-6-handoff). This document is the shared record for future chats on the `visual-realism` branch. The starting viewer is commit `cd93e40`.
+**Next up is Phase 7, the cinematic tour and final comparison.** The [Phase 6 review](#phase-log) kept optional leaf motion and staggered traffic preparation. First playback can still pause. Start with the camera sequence in the [Phase 7 handoff](#phase-7-handoff). This document is the shared record for future chats on the `visual-realism` branch. The starting viewer is commit `cd93e40`.
 
 Our goal is a convincing view of this Harris County intersection from a driver's seat or a sidewalk. Someone comparing the TxDOT layouts should be able to attribute each difference to the project. Start with dry daylight. A good result should hold up when the camera moves, the divider slides and the traffic demo is off.
 
@@ -21,8 +21,8 @@ Our goal is a convincing view of this Harris County intersection from a driver's
 | 3 | Grass, embankments and tree depth | Complete |
 | 4 | Roadside buildings, lots and distant approaches | Complete |
 | 5 | Decision on real-time indirect light and quality settings | Complete |
-| 6 | Optional environmental motion and traffic | Ready |
-| 7 | Cinematic tour and final comparison | Planned |
+| 6 | Optional environmental motion and traffic | Complete |
+| 7 | Cinematic tour and final comparison | Ready |
 
 ## Why these priorities
 
@@ -158,6 +158,70 @@ Add the newest entry first. Summarize findings here so a new checkout can reprod
 - Checks passed, failures, unresolved risks and any deferred work
 - Next concrete action and phase
 ```
+
+### Phase 6 — Optional motion and traffic · 2026-12-19 · Complete
+
+Started at `f52c45a` on `visual-realism`. Kept the 52-second Proposed example, routes, lamp schedule, three vehicle types and two walkers. The [demo](src/demonstration.ts) now leaves a clear lane for a low eye, and street foliage moves slightly during playback. No changes to recorded geometry, plans, preset poses or lighting.
+
+#### Where the pause occurs
+
+The old ten-second samples began **after** the click returned. The [review runner](scripts/visual-review.mjs) now also measures from the click event to the end of the first onscreen scene submission. This includes setup and the first draw of generated actors. It excludes display presentation. For the older Opening build, that draw was at the reset EB preset. The ten-second Opening samples use the shared bridge pose and a 25 s clock offset in both builds.
+
+For diagnosis, use Resource Timing for the lazy module and glTF files. In a local profiling build, mark creation of the demo, return from the loader, start of each instance, entry to warm-up, submission and resolution of `compileAsync`, first mesh `onBeforeRender` and end of each draw. The following WB results are elapsed times from that run. Async ranges include other work and overlap. The profiling hooks are outside production.
+
+- **Baseline.** First procedural draw took 408 ms. All four local model requests started at 481–483 ms and ended at 527–572 ms. The first decoded SUV returned at 1,020 ms. Instance preparation typically took under 1 ms. Rebuilding the backpack after parsing took another 76 ms. The first SUV shader submission took 25 ms and resolved about 290 ms later. Six detailed cars became ready together. Their first visible frame took 207 ms and the walker frame took 249 ms.
+- **Keep staggered preparation.** [Fetch](src/trafficDetail.ts) each nearby file once. Its embedded resources let us postpone parsing. [Choose the nearest eligible actor](src/trafficModels.ts) each tick and let one instance at a time decode, prepare and compile while generated actors keep moving. Reuse the decoded source. Stop suspends the queue. For the trial, the first walker took 153 ms from starting decode to loader return, under 1 ms for rig setup after the bag and 260 ms from warm-up to readiness. Its first visible frame still took 263 ms. The first SUV then took 62 ms to draw. Later models can appear further into playback. Keep the route clock at the start during the initial procedural draw.
+- **Drop separate texture uploads.** Initializing four textures per animation frame after shader warm-up spread the ten walker and twenty SUV uploads across several frames. The first walker frame still took 243 ms. The extra delay and second scheduling mechanism did little for the largest remaining hitch. No traffic assets load on a normal site visit.
+
+#### Motion and review
+
+- **Keep a light breeze during the demo.** [Leaf tips](src/foliage.ts) follow two waves of the same example clock. Anchor the stems, limit movement to 35 mm and leave the cached shadows alone. [Reduced motion](src/crossing.ts), overhead and generated trees stay still. No independent timer, texture, sound or additional control. Keep the sky fixed and the existing brake lamps. Additional traffic and sound would draw attention away from the crossings.
+- **Reserve the camera lane.** The EB and SB driver eyes are only about 0.09 and 0.37 m from the respective example axes. The NB eye is 1.26 m away. Omit the affected vehicle run at these cameras so the eye never looks through a passing cabin. WB has about 2.56 m of lateral clearance and keeps its queue. [Thresholds and limitations](ASSUMPTIONS.md#traffic-detail) apply only to illustrative traffic. Free movement across a threshold can change which cars are visible. Short route endpoints and the walker reset remain visible from some angles.
+- **Return to review.** [Traffic demo](src/main.tsx) preserves a custom street pose and labels the example duration. Explicit Stop restores the starting camera, travel mode, layout, divider and any sheet or photo. Choosing another preset or layout exits straight to that selection. The [camera bookmark](src/viewer.ts) preserves rotation directly. Reconstructing the eye with orbit controls in the first trial introduced a tiny rounding difference on the shared EB view.
+
+#### Desktop evidence
+
+Follow the [Phase 0 setup](#reproduce-the-captures) with the production preview and Windows Node. Use a separate label against the starting build for comparison. Run timing tasks separately from other browser work.
+
+```sh
+for task in traffic cycle indirect motion frames; do
+  node scripts/visual-review.mjs p6-final "$task" || break
+done
+node scripts/gallery.mjs traffic
+```
+
+The original stepped capture advanced through the first vehicles before their detailed models were ready. The updated `cycle` waits at time zero for local models in range. Compare the 59 Crosswalk frames including quarter-second samples near the walker. The SUV and sedan pass at 5–8 s. The walker enters from the right at 35.5 s and clears the eye with the bag intact. At 41 s the vehicles wait behind the crossing. The endpoint JPEGs at 0 and 52 s differed by at most six levels. The full desktop PNG before playback and after Stop differed at just 13 pixels by one level on a 0–255 scale. No redraw in the following 500 ms. In `indirect`, the same two westbound cars passed the bridge eye from 28.5–31.5 s without intersecting it.
+
+For the breeze use `?view=NB+stop&pose=38,1.6,-46,20,4,-61,1&labels=off`. Hold the demo at 0, 0.5, 1, 1.5, 2 and 52 s. The edges moved against the sky and the row stayed rooted. Enabling reduced motion at zero changed 2,924 of 1,087,800 canvas pixels by more than eight levels in at least one channel. The static before and after images matched within one level. At the four driver cameras, check EB and WB at 2 s, SB and NB at 18 s. All four sight lines stayed outside moving car interiors.
+
+Reviewed 33 frames of the island walk, 13 WB pan frames and 27 stills including Night, Low sun and damp. The walk passed the island mast and pedestrian bases without clipping. WB and Channel patches matched exactly across both conditions and the 35% and 65% splits. Changes, both photo overlays and sheet 40 matched the Phase 5 captures exactly. A local preview run stopped during the stills. Repeated the full `frames` task and refreshed the [traffic gallery image](docs/images/traffic.jpg).
+
+#### Desktop cost
+
+Intel Core i7-9700K, GeForce GTX 1060 6 GB, ANGLE D3D11, headless Chrome 159.0.8154.112 at 1480 × 860, scale 1. Each row shows a ten-second sample in milliseconds. The repeat reuses the same page and models. The first WB run before instrumentation had a 451 ms maximum and a 61 ms repeat maximum. The table uses the updated runner against both builds.
+
+| View | First draw, Phase 5 → 6 | Median interval | p95 interval | Longest interval |
+|---|---:|---:|---:|---:|
+| WB first | 468 → 463 | 18.2 → 39.3 | 47.9 → 123.6 | 328 → 369 |
+| WB repeat | 19 → 6 | 17.3 → 41.5 | 44.1 → 121.1 | 80 → 200 |
+| Opening first | 147 → 97 | 17.0 → 61.2 | 36.8 → 160.5 | 180 → 224 |
+| Opening repeat | 49 → 7 | 16.5 → 17.8 | 22.8 → 96.6 | 30 → 163 |
+
+**A first-play pause remains.** Staging separates the first draws, but the revised run had longer intervals, including on replay with no pending models. Timings varied considerably even within a build. Keep the queue for its bounded preparation work and ability to suspend it. These measurements do not establish a speedup.
+
+To isolate drawing from loading and animation, serve the earlier build on port 5190 and this build on 5188. In two pages of one browser, hold WB at 0 s, wait for every actor within 54 m to switch to detail and suspend the animation callbacks. Alternate nine batches per build. After one untimed render and readback, time 12 main scene renders and one pixel readback per batch. Median time per render rose from **28.46 to 35.06 ms**. Ranges overlapped at 6.31–38.83 and 7.44–41.44 ms respectively. Each drew 310 calls and 1,439,674 triangles. This comparison excludes updates to moving shadows. Recheck sustained playback before using traffic during a moving tour shot.
+
+Across the three fresh contexts per view from the load portion of `bench`, median controls / detail were 3,038 / 3,101 ms at Overview and 3,119 / 4,861 ms at WB. Overview transferred 736,023 bytes (+755). The full web build was 21,118,102 bytes (+1,852) and standalone HTML 5,663,019 bytes (+874). No new assets.
+
+#### Verification
+
+`npm run check`, `npm run build` and `npm run export` passed. Vite repeated the existing main chunk size warning. Both lighting manifests validated. The standalone HTML played and stopped the generated demo without networking. Both GLBs and the KMZ passed export checks. The only vertex movement added is illustrative foliage during playback. No plan placement, equipment or surface geometry changed.
+
+All 37 tests passed across two runs of `npm test` with native Chrome over a local Playwright connection. The full two-worker run passed 36, including movement, automated mobile coverage and failed model loading. The [new test](tests/preview.spec.ts) initially supplied 35 as the URL divider, which the viewer correctly limited to 99%. Corrected the fixture to `divider=0.35` and reran that test successfully. It checks the shared eye and orientation, zoom, EB lane, breeze phase and reduced motion, Stop and the restored split. After Playwright, `python3 scripts/check.py --pdf` verified 12 arm tips and 34 heads. Reviewed the equipment and surface overlays for sheets 24–27, 38 and 40–41.
+
+#### Phase 7 handoff
+
+Start with the seven stops in [main.tsx](src/main.tsx) and camera transitions in [viewer.ts](src/viewer.ts). Keep the manual review and current guided tour available. Prototype a separate opt-in sequence from Overview to SB stop, hold one driver pose through the layout switch, then use Crosswalk, Opening and a night finish. Use the [Opening pose](#desktop-review) under the bridge. Check interruption, replay and reduced motion before adding traffic. If a shot needs the walker or passing cars, warm only after opt-in and cue the shot after the actors are ready. Avoid cutting across the demo reset or the camera lane threshold. Repeat the [baseline review](#desktop-review), refresh affected gallery images and verify all four downloads locally before deciding on video export.
 
 ### Phase 5 — Indirect light and quality settings · 2026-12-19 · Complete
 

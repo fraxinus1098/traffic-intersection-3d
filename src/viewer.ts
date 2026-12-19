@@ -147,14 +147,17 @@ export function createViewer(
       simulation.night(!!sky.material.uniforms.night.value);
     }
     simulation.group.visible = on;
-    const start = performance.now();
+    let start = performance.now();
     function tick() {
       simulation!.update((performance.now() - start) / 1000, camera.position);
       draw();
       animation = requestAnimationFrame(tick);
     }
-    if (on) tick();
-    else {
+    if (on) {
+      tick();
+      // Exclude first-use procedural shader compilation from route time.
+      start = performance.now();
+    } else {
       resetDemo();
       draw();
     }
@@ -180,7 +183,12 @@ export function createViewer(
     const street = camera === perspective && !photo;
     if (street) detailPack?.load();
     lights.focus(street ? camera.position.x : undefined);
-    detailPack?.focus(street, camera.position, mode === "changes");
+    detailPack?.focus(
+      street,
+      camera.position,
+      mode === "changes",
+      simulation?.phase,
+    );
     const submit = (condition: Condition | "changes") => {
       if (condition !== "changes") detailPack?.layout(condition);
       lights.shadows(condition, street, !!photo);
@@ -728,6 +736,26 @@ export function createViewer(
   }
   return {
     goto,
+    // A demo can change both cameras. Keep the exact eye, target and reset
+    // point without rounding them through a share URL.
+    bookmark() {
+      const position = camera.position.clone();
+      const rotation = camera.quaternion.clone();
+      const target = controls.target.clone();
+      const { zoom } = camera;
+      const origin = home,
+        travel = mover.travel;
+      return () => {
+        mover.reset(travel);
+        home = origin;
+        camera.position.copy(position);
+        camera.quaternion.copy(rotation);
+        controls.target.copy(target);
+        camera.zoom = zoom;
+        camera.updateProjectionMatrix();
+        draw();
+      };
+    },
     walk,
     stopMotion,
     navigate,

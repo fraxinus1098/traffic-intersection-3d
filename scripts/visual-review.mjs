@@ -89,6 +89,13 @@ async function open(view, options = "", treatment, indirect) {
         if (!column || renderer.getRenderTarget()) return;
         window.frame = { renderer, scene, camera };
         window.framesDrawn++;
+        if (
+          window.demoStart &&
+          scene.getObjectByName("illustrative/traffic")?.visible
+        ) {
+          window.firstDrawMs = performance.now() - window.demoStart;
+          window.demoStart = 0;
+        }
         if (!window.detailMs) {
           pole ??= scene.getObjectByName("proposed/pole/A");
           const reflections = pole.children.some((o) => o.material?.envMap);
@@ -332,8 +339,7 @@ async function indirect() {
         performance.now = () => 0;
       });
       await tool(page, "Traffic demo");
-      // Starting the demo resets the preset. Restore the shared pose and
-      // wait for the two passing westbound vehicles before stepping time.
+      // Reapply the pose for comparisons with builds that reset it on start.
       await page.evaluate((pose) => {
         const { camera } = window.frame;
         const values = pose.split(",").map(Number);
@@ -413,10 +419,22 @@ async function measureMotion(report, modes) {
   }
 }
 async function startDemo(page, mode) {
-  await tool(page, "Traffic demo");
+  await click(page, "Tools");
+  // The interval sample starts after Playwright returns from the click.
+  // Time the synchronous setup and first onscreen submission separately.
+  await page.evaluate(() => {
+    window.addEventListener(
+      "click",
+      () => {
+        window.demoStart = performance.now();
+      },
+      { capture: true, once: true },
+    );
+  });
+  await click(page, "Traffic demo");
   if (mode === "opening")
     await page.evaluate(() => {
-      // Starting the example resets the selected view, including URL poses.
+      // Older builds reset the selected view, including URL poses.
       const { camera } = window.frame;
       camera.position.set(-6, 1.6, -6);
       camera.lookAt(-37, 4, -9);
@@ -461,6 +479,7 @@ async function sampleMotion(page, mode) {
     intervals.sort((a, b) => a - b);
     const percentile = (p) => intervals[Math.ceil(intervals.length * p) - 1];
     return {
+      firstDrawMs: window.firstDrawMs,
       samples: intervals.length,
       elapsedMs: previous - start,
       medianMs: percentile(0.5),
@@ -677,10 +696,39 @@ async function cycle(page) {
   await mkdir(dir + "/cycle", { recursive: true });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await click(page, "Pedestrian");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await capture(page, "before");
   await page.evaluate(() => {
     performance.now = () => 0;
   });
   await tool(page, "Traffic demo");
+  // Stepping a second per frame can outrun the lazy loader. Hold at zero
+  // for every local model in range so the loop endpoints are comparable.
+  const ids = assets
+    .filter((file) => file.endsWith(".gltf"))
+    .map(
+      (file) => "illustrative/detail/" + file.slice(0, file.lastIndexOf("-")),
+    );
+  await page.waitForFunction((ids) => {
+    const { scene, camera } = window.frame;
+    const group = scene.getObjectByName("illustrative/traffic");
+    return group.children.every((actor) => {
+      if (!actor.visible || actor.position.distanceTo(camera.position) > 54)
+        return true;
+      const kind = actor.children[0].name.split("/").pop();
+      const id = actor.name.startsWith("illustrative/person/")
+        ? actor.name.endsWith("/0")
+          ? "man-with-backpack"
+          : "woman-in-denim-jacket"
+        : {
+            sedan: "executive-sedan",
+            suv: "luxury-suv",
+            pickup: "crew-cab-pickup",
+          }[kind];
+      const key = "illustrative/detail/" + id;
+      return !ids.includes(key) || actor.getObjectByName(key)?.visible;
+    });
+  }, ids);
   const times = Array.from({ length: 53 }, (_, i) => i);
   times.splice(35, 0, 34.25, 34.5, 34.75);
   times.splice(39, 0, 35.25, 35.5, 35.75);
@@ -708,6 +756,10 @@ async function cycle(page) {
   }, times);
   await click(page, "Stop demo");
   await capture(page, "restored");
+  const count = await page.evaluate(() => window.framesDrawn);
+  await page.waitForTimeout(500);
+  if (count !== (await page.evaluate(() => window.framesDrawn)))
+    throw Error("Demo kept rendering after Stop");
 }
 
 // Capture credited PNGs through the viewer. Extra inspection poses use
