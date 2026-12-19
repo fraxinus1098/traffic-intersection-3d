@@ -1,10 +1,10 @@
 # SH 249 at Spring Cypress Road
 
-**[Open the interactive 3D viewer](https://fraxinus1098.github.io/traffic-intersection-3d/)**  ·  [Take the guided tour](https://fraxinus1098.github.io/traffic-intersection-3d/?tour=1)  ·  [Download for offline use](#downloads)
+**[Open the interactive 3D viewer](https://fraxinus1098.github.io/traffic-intersection-3d/)**  ·  [Watch the 30-second cinematic tour](https://fraxinus1098.github.io/traffic-intersection-3d/?tour=cinematic)  ·  [Take the guided tour](https://fraxinus1098.github.io/traffic-intersection-3d/?tour=1)  ·  [Download for offline use](#downloads)
 
 See how a proposed traffic signal upgrade would change two intersections in Harris County, Texas. SH 249 crosses over Spring Cypress Road on a bridge. Its two frontage roads meet Spring Cypress Road at street level, one on each side of the bridge.
 
-**No installation or account needed.** Open the viewer on your phone or computer, or select any screenshot below to start from that view.
+**No installation or account needed.** Open the viewer on your phone or computer. Select a screenshot below to explore that viewpoint or start the cinematic tour.
 
 [![Aerial view of both frontage roads with the six proposed signal poles labeled](docs/images/overview.jpg)](https://fraxinus1098.github.io/traffic-intersection-3d/)
 
@@ -23,7 +23,7 @@ Try **Compare** and drag the divider across the road. Hold **V** for a quick loo
 | [![Looking west from the stop line](docs/images/driver.jpg)](https://fraxinus1098.github.io/traffic-intersection-3d/?view=WB+stop&layout=split) | [![Signal poles in coral and teal](docs/images/changes.jpg)](https://fraxinus1098.github.io/traffic-intersection-3d/?view=Southbound&layout=changes) |
 | **Walk from the island** | **See the lights at night** |
 | [![Crosswalk leading to the median](docs/images/walk.jpg)](https://fraxinus1098.github.io/traffic-intersection-3d/?view=Crosswalk) | [![Proposed signals and streetlight after dark](docs/images/night.jpg)](https://fraxinus1098.github.io/traffic-intersection-3d/?view=Pole+A&night=1) |
-| **Start the walk to the island** | **See the crossing during the traffic demo** |
+| **Start the walk to the island** | **Open the crossing, then choose Tools → Traffic demo** |
 | [![View across the turn lane toward the island](docs/images/channel.jpg)](https://fraxinus1098.github.io/traffic-intersection-3d/?view=Channel) | [![A pedestrian crossing Spring Cypress Road while vehicles wait](docs/images/traffic.jpg)](https://fraxinus1098.github.io/traffic-intersection-3d/?view=Crosswalk) |
 | **East crossing at the northbound junction** | **Westbound stop in low sun** |
 | [![Looking from the north curb across the bars toward the median](docs/images/northbound.jpg)](https://fraxinus1098.github.io/traffic-intersection-3d/?view=NB+walk) | [![Warm sunlight and signal reflections on damp pavement](docs/images/sunset.jpg)](https://fraxinus1098.github.io/traffic-intersection-3d/?view=WB+stop&low=1&damp=1) |
@@ -41,6 +41,8 @@ Choose **Tour → Cinematic tour** to approach the southbound stop. The camera h
 **Pause** to inspect a shot or **Replay** to start again. Drag or use the movement keys to take over. **Exit** or **Esc** returns to your starting view. With reduced motion enabled, the tour cuts between fixed views.
 
 ## How to explore
+
+At street level, follow the pavement joints across the intersection and watch the light change under the bridge. Trees, storefronts and parked cars help show the scale of the road. Turn on the traffic demo to see vehicles and pedestrians move through the crossing.
 
 1. **Take the tour.** Choose **Tour**, then **Play** for a seven-stop walkthrough or **Next** to go at your own pace.
 2. **Pick a viewpoint.** Choose **Driver** or **Pedestrian**. **More** lists all four driving directions and three crossings. You can also click the **Location** map to jump to a spot.
