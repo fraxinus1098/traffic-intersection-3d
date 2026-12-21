@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
+import access from "../data/access.json" with { type: "json" };
 import curbs from "../data/curbs.json" with { type: "json" };
 import survey from "../data/trees.json" with { type: "json" };
 import type { Scene, Camera, InstancedMesh, Mesh, WebGLRenderer } from "three";
@@ -286,6 +287,91 @@ function cameraButton(page: Page) {
       exact: true,
     });
 }
+
+test("Aerial keeps the bridge, parking and drives visible in both layouts", async ({
+  page,
+}) => {
+  await page.goto("/?labels=off");
+  await page.getByRole("button", { name: "More ▴" }).click();
+  await page.getByRole("button", { name: "Aerial view", exact: true }).click();
+  await expect(page).toHaveURL(/view=Aerial/);
+  for (const condition of ["existing", "proposed"]) {
+    await cameraButton(page)(condition).click();
+    const result = await page.evaluate((access) => {
+      const { scene, camera } = window.frame;
+      const names = new Set();
+      scene.traverseVisible((obj) => names.add(obj.name));
+      const parking = new Set();
+      for (const type of ["sedan", "suv"]) {
+        const mesh = scene.getObjectByName(
+          "illustrative/parking/" + type,
+        ) as InstancedMesh;
+        const matrix = mesh.matrix.clone();
+        const p = mesh.geometry.getAttribute("position");
+        for (let i = 0; i < mesh.count; i++) {
+          mesh.getMatrixAt(i, matrix);
+          const x = matrix.elements[12],
+            y = -matrix.elements[14];
+          const row = access.rows.find(
+            ({ firstFt: [a, b], angleDeg, occupied }) =>
+              occupied.some((j) => {
+                const rad = (angleDeg * Math.PI) / 180;
+                return (
+                  Math.hypot(
+                    x - a - j * access.spacingFt * Math.cos(rad),
+                    y - b - j * access.spacingFt * Math.sin(rad),
+                  ) < 0.001
+                );
+              }),
+          );
+          if (!row) throw Error("Unexpected car at " + [x, y]);
+          const rad = (row.angleDeg * Math.PI) / 180;
+          const vertex = mesh.position.clone();
+          let base = Infinity;
+          for (let v = 0; v < p.count; v++) {
+            vertex.fromBufferAttribute(p, v).applyMatrix4(matrix);
+            const dx = vertex.x - x,
+              dy = -vertex.z - y;
+            if (
+              Math.abs(dx * Math.cos(rad) + dy * Math.sin(rad)) >
+                access.spacingFt / 2 ||
+              Math.abs(dy * Math.cos(rad) - dx * Math.sin(rad)) > 9
+            )
+              throw Error("Outside bay " + row.id);
+            base = Math.min(base, vertex.y);
+          }
+          if (Math.abs(base - 0.02) > 0.001)
+            throw Error("Ungrounded car " + row.id);
+          parking.add([x, y].join(","));
+        }
+      }
+      return {
+        vertical: camera.getWorldDirection(camera.position.clone()).y,
+        bridge: names.has("shared/bridge/SH249"),
+        courts: names.has("illustrative/access/courts"),
+        count: parking.size,
+      };
+    }, access);
+    expect(result.vertical).toBeCloseTo(-1, 5);
+    expect(result).toMatchObject({ bridge: true, courts: true, count: 92 });
+  }
+  const compare = page.getByRole("button", { name: /Hold for USDA aerial/ });
+  const visible = () =>
+    page.evaluate(
+      () => window.frame.scene.getObjectByName("review/NAIP2022")!.visible,
+    );
+  await compare.hover();
+  await page.mouse.down();
+  expect(await visible()).toBe(true);
+  await page.mouse.move(450, 400);
+  await page.mouse.up();
+  await expect.poll(visible).toBe(false);
+  await compare.focus();
+  await page.keyboard.down("Space");
+  expect(await visible()).toBe(true);
+  await page.keyboard.up("Space");
+  await expect.poll(visible).toBe(false);
+});
 
 test("inspect layouts, view presets and labels", async ({ page }) => {
   test.setTimeout(90000);
@@ -1327,7 +1413,7 @@ test("both approaches share one branch atlas and tolerate a missing pack", async
         maps: maps.size,
         count,
         lots: !!scene.getObjectByName("illustrative/west/lots"),
-        parked: !!scene.getObjectByName("illustrative/west/parked"),
+        parked: !!scene.getObjectByName("illustrative/parking"),
         skyline: !!scene.getObjectByName("illustrative/approaches/rooflines"),
         east: !!scene.getObjectByName(
           "illustrative/trees/east/crowns/broadleaf",
@@ -1353,27 +1439,9 @@ test("both approaches share one branch atlas and tolerate a missing pack", async
     edges: true,
   };
   await expect.poll(inspect, { timeout: 25000 }).toEqual(detail);
-  // The new returns, wheel stops and poles must all stay outside the
-  // drawing limit and the gap between the parking rows, in plan feet.
-  expect(
-    await page.evaluate(() => {
-      const edges = window.frame.scene.getObjectByName(
-        "illustrative/west/lot-edges",
-      ) as InstancedMesh;
-      const matrix = edges.matrix.clone();
-      for (let i = 0; i < edges.count; i++) {
-        edges.getMatrixAt(i, matrix);
-        const x = matrix.elements[12],
-          w = matrix.elements[0];
-        if (x + w / 2 >= -400 || (x + w / 2 > -549 && x - w / 2 < -503))
-          return false;
-      }
-      return edges.count > 0 && edges.count <= edges.instanceMatrix.count;
-    }),
-  ).toBe(true);
-  // Resolve every parked vertex to a wheel stop in the same row.
-  // This also checks both 46 ft driveway openings and the pad limits.
-  const occupied = await page.evaluate(() => {
+  // Stops and light bases must leave the driveway throats open. In the
+  // west lots the north drive is farther west than the south drive.
+  const front = await page.evaluate(() => {
     const { scene } = window.frame;
     const edges = scene.getObjectByName(
       "illustrative/west/lot-edges",
@@ -1382,27 +1450,43 @@ test("both approaches share one branch atlas and tolerate a missing pack", async
     const stops: number[][] = [];
     for (let i = 0; i < edges.count; i++) {
       edges.getMatrixAt(i, matrix);
-      if (matrix.elements[0] === 6)
-        stops.push([matrix.elements[12], -matrix.elements[14]]);
+      const x = matrix.elements[12],
+        y = -matrix.elements[14],
+        w = matrix.elements[0];
+      const openings =
+        y > 0
+          ? [[-682, -655]]
+          : [
+              [-539, -513],
+              [-339, -309],
+            ];
+      if (openings.some(([a, b]) => x + w / 2 > a && x - w / 2 < b))
+        throw Error("Obstructed drive at " + [x, y]);
+      if (w === 6) stops.push([x, y]);
     }
-    const cars = scene.getObjectByName("illustrative/west/parked") as Mesh;
-    const p = cars.geometry.attributes.position;
-    const rows = [new Set(), new Set()];
-    const grounded = new Set();
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i),
-        y = -p.getZ(i);
-      const stall = stops.find(
-        ([a, b]) => Math.abs(x - a) < 3.5 && Math.abs(y - b) < 16,
-      );
-      if (!stall || (x > -549 && x < -503) || p.getY(i) < -0.041)
-        throw Error("Parked geometry outside stall at " + [x, y]);
-      rows[y > 0 ? 0 : 1].add(stall);
-      if (Math.abs(p.getY(i) + 0.04) < 1e-5) grounded.add(stall);
+    const occupied = new Set();
+    for (const type of ["sedan", "suv"]) {
+      const cars = scene.getObjectByName(
+        "illustrative/parking/" + type,
+      ) as InstancedMesh;
+      for (let i = 0; i < cars.count; i++) {
+        cars.getMatrixAt(i, matrix);
+        const x = matrix.elements[12],
+          y = -matrix.elements[14];
+        if (x > -355 || (y !== 62 && y !== -112)) continue;
+        const stop = stops.find(
+          ([a, b]) => Math.abs(a - x) < 0.01 && Math.abs(b - y) < 7,
+        );
+        if (!stop) throw Error("Missing wheel stop at " + [x, y]);
+        occupied.add(stop);
+      }
     }
-    return { counts: rows.map((row) => row.size), grounded: grounded.size };
+    return {
+      occupied: occupied.size,
+      capacity: edges.count <= edges.instanceMatrix.count,
+    };
   });
-  expect(occupied).toEqual({ counts: [8, 10], grounded: 18 });
+  expect(front).toEqual({ occupied: 18, capacity: true });
   await page.getByRole("button", { name: "Compare", exact: true }).click();
   expect(await inspect()).toEqual(detail);
   await page.route(/\/branches(?:-[\w-]+)?\.webp$/, (route) =>
@@ -1418,7 +1502,7 @@ test("both approaches share one branch atlas and tolerate a missing pack", async
     maps: 1,
     count: 80,
     lots: false,
-    parked: false,
+    parked: true,
     skyline: false,
     east: false,
     reflections: false,

@@ -8,6 +8,7 @@ from shapely import Polygon, Point, LineString, box, get_parts, union_all
 
 DATA = Path(__file__).resolve().parents[1] / 'data'
 road = json.loads((DATA/'source/p3_rd_mesh.json').read_text())['E_RD_Pavement']
+access = json.loads((DATA/'access.json').read_text())
 pads = json.loads((DATA/'source/p5b_pads.json').read_text())
 site = json.loads((DATA/'southbound.json').read_text())
 FRONT = 12  # ft from the pad center, past the farthest diagonal curb edge
@@ -60,7 +61,15 @@ for p in get_parts(extent.difference(paving)):
     elif p.area > 500:
         islands.append(edges(p))
 banks.append(bezier_path(site['return38Ft']))
-raised = union_all(banks + islands)
+# Match the north and south limits to the six approach sections. The
+# southbound exit narrows beyond the sheet break in the aerial.
+banks.extend(Polygon(r) for r in access['marginBanksFt'])
+islands.append(Polygon(access['westDividerFt']))
+# The pavement mesh stops at the driveway throats. Subtract the adjoining
+# courts before creating either layout, including the full curb risers.
+lots = union_all([Polygon(lot['boundaryFt']) for lot in access['lots']])
+banks = union_all(banks)
+raised = (banks - lots) | union_all(islands)
 channel = next(p for p in islands if p.contains(Point(-248, 41)))
 walks, cuts, slopes, landings = [], [], [], []
 for ids in ((6, 7), (16, 18), (10, 14, 15)):
@@ -88,7 +97,7 @@ for i in (0, 2, 3, 8, 9, 11, 12, 13, 17):
     print('Ramp', i, 'rise toward', tuple(round(c, 1) for c in landing.centroid.coords[0]))
 
 # Center the assumed sidewalk behind the curb. Preserve an open landing at each ramp.
-grass = union_all(banks).buffer(-6).simplify(.07)
+grass = (banks.buffer(-6) - lots.buffer(1.25)).simplify(.07)
 proposed = union_all([raised.difference(channel), *landings,
                       *(bezier_path(nodes) for nodes in site['island']['raisedFt'])])
 walks.append(Polygon(site['island']['walkFt']))
@@ -117,5 +126,25 @@ for ramp in slopes:
     dx, dy = ((a[i]-d[i])/6*(FRONT+1) for i in (0, 1))
     front = Polygon([a, b, (b[0]+dx, b[1]+dy), (a[0]+dx, a[1]+dy)])
     assert (front & raised_surface).area < .05, ramp['id']
+
+# Check stall footprints, including spaces left vacant. Decorative
+# parking must stay within the lots and clear of shells, trunks and other stalls.
+buildings = json.loads((DATA/'buildings.json').read_text())['buildings']
+trees = json.loads((DATA/'trees.json').read_text())['trees']
+obstacles = union_all([Polygon(b['ringFt']) for b in buildings] +
+                      [Point(t['x'], t['y']).buffer(1) for t in trees])
+stalls = []
+pitch = access['spacingFt']
+for row in access['rows']:
+    x, y = row['firstFt']
+    angle = row['angleDeg']
+    for i in range(row['spaces']):
+        # Leave a small tolerance between spaces sharing a stall divider.
+        left = (i-.5)*pitch
+        bay = box(left+.01, -9, left+pitch-.01, 9)
+        bay = translate(rotate(bay, angle, origin=(0, 0)), x, y)
+        assert lots.contains(bay) and bay.disjoint(obstacles), (row['id'], i)
+        assert not any(bay.intersects(other) for other in stalls), (row['id'], i)
+        stalls.append(bay)
 
 (DATA/'curbs.json').write_text(json.dumps(output, separators=(',', ':'))+'\n')

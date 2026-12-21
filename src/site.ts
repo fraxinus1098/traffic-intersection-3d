@@ -1,3 +1,4 @@
+import { access } from "./access";
 import { roadside } from "./roadside";
 import { approaches } from "./approaches";
 import { context } from "./context";
@@ -42,7 +43,8 @@ export async function loadSite() {
 
   base.add(roadside("shared", materials.steel));
   const scenery = await surroundings;
-  scenery.backdrop.add(approaches(scenery.aerial, materials));
+  const lots = access();
+  scenery.backdrop.add(approaches(scenery.aerial, materials), lots.group);
   return {
     materials,
     steel: materials.steel,
@@ -52,6 +54,7 @@ export async function loadSite() {
     proposed,
     pins,
     ...scenery,
+    lots,
     mainlanes,
     hardware,
     pavement,

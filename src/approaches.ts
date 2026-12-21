@@ -1,3 +1,4 @@
+import { inLot } from "./access";
 import * as T from "three";
 import { corridors } from "./corridors";
 import { randomSequence, roadFt, type Finishes } from "./finishes";
@@ -65,7 +66,7 @@ export function approaches(
     const rows = [0];
     for (const end of stations.slice(1)) {
       const start = rows.at(-1)!;
-      const count = Math.ceil((end - start) / 12);
+      const count = Math.ceil((end - start) / (start < 350 ? 4 : 12));
       for (let i = 1; i <= count; i++)
         rows.push(start + ((end - start) * i) / count);
     }
@@ -113,12 +114,18 @@ export function approaches(
           Math.min(1, q) * (0.35 + random() * 0.24) * Math.min(1, d / 12);
         const alpha =
           (1 - T.MathUtils.smoothstep(q, 5, 37)) * Math.min(1, d / 12);
+        const { x, y, radius } = section(d);
+        const shift = side * (radius + width);
+        const drive = inLot(
+          x + (horizontal ? 0 : shift),
+          y + (horizontal ? shift : 0),
+        );
         return sample(
           d,
           side,
           width,
-          rise,
-          alpha,
+          drive ? 0 : rise,
+          drive ? 0 : alpha,
           q === 0 ? 0.27 : 0.73 + random() * 0.36,
         );
       });
@@ -204,13 +211,12 @@ export function approaches(
         (r) => (horizontal ? r.y : r.x) === start,
       );
       edges.strip(
-        [0, 8, 22, 45, 65],
+        [0, 5, 12, 22],
         steps(horizontal ? width : height),
         (d, t) => {
           const x = horizontal ? west + t : start - side * d;
           const y = horizontal ? start - side * d : south + t;
-          let opacity =
-            1 - T.MathUtils.smoothstep(d, horizontal && side > 0 ? 23 : 9, 65);
+          let opacity = inLot(x, y) ? 0 : 1 - T.MathUtils.smoothstep(d, 1, 22);
           for (const r of openings) {
             const gap =
               Math.abs(horizontal ? x - r.section(-d).x : y - r.section(-d).y) -

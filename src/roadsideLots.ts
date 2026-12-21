@@ -1,4 +1,5 @@
-import { parking } from "./parking";
+import access from "../data/access.json";
+import { inLot } from "./access";
 import { grasses } from "./verge";
 import { embankments } from "./embankments";
 import { storefronts } from "./storefronts";
@@ -49,12 +50,13 @@ export function shrubs() {
   ]) {
     for (let i = 0; i < count; i++) {
       const h = 2 + random() * 2.7;
-      plants.push({
+      const plant = {
         x: x + i * dx,
         y: y + i * dy + random() * 2,
         h,
         r: h * 0.88,
-      });
+      };
+      if (!inLot(plant.x, plant.y)) plants.push(plant);
     }
   }
   return plants;
@@ -65,16 +67,12 @@ function forecourts(site: Site) {
   group.name = "illustrative/west/lots";
   group.scale.setScalar(ft);
   site.street.add(group);
-  const paving = new T.MeshLambertMaterial({
-    map: site.materials.grass.map,
-    color: 0x716e69,
-  });
   const boxes = new T.InstancedMesh(
     new T.BoxGeometry(),
     new T.MeshLambertMaterial(),
     128,
   );
-  const cars = parking();
+
   const posts: number[][] = [];
   const edges: number[][] = [];
   const matrix = new T.Matrix4();
@@ -95,52 +93,29 @@ function forecourts(site: Site) {
     );
     boxes.setColorAt(count++, new T.Color(color));
   }
-  // The aerial sits 7 cm below the level datum. Keep the lot surface
-  // between it and the shell bases, and leave gaps beside the verge.
-  for (const [left, right, front, back] of [
-    [-666, -403, 51, 129],
-    [-745, -417, -101, -169],
-  ]) {
-    const sign = Math.sign(front);
-    const geo = new T.PlaneGeometry(
-      right - left,
-      Math.abs(back - front),
-    ).rotateX(-Math.PI / 2);
-    const uv = geo.getAttribute("uv");
-    for (let i = 0; i < uv.count; i++)
-      uv.setXY(
-        i,
-        uv.getX(i) * (right - left) * ft,
-        uv.getY(i) * (back - front) * ft,
-      );
-    const pad = new T.Mesh(geo, paving);
-    pad.position.set((left + right) / 2, -0.04, -(back + front) / 2);
-    group.add(pad);
-    // Break the perimeter at the existing gaps between wheel stops.
-    // Embed the returns below the aerial. All dimensions are in feet.
-    for (const [a, b] of [
-      [left, -549],
-      [-503, right],
-    ]) {
-      box((a + b) / 2, front, -0.26, b - a, 1, 0.87, 0xb8b29f);
+  // Front row stops follow the same pitch as the parked vehicles.
+  for (const {
+    id,
+    firstFt: [start, y],
+    spaces,
+  } of access.rows) {
+    if (!["nw-west", "nw-east", "sw-west", "sw-east"].includes(id)) continue;
+    const sign = Math.sign(y);
+    const left = start - access.spacingFt / 2,
+      right = left + spaces * access.spacingFt;
+    const front = y - sign * 10.5;
+    box((left + right) / 2, front, -0.26, right - left, 1, 0.87, 0xb8b29f);
+    for (let i = 0; i < spaces; i++)
       box(
-        (a + b) / 2,
-        front + sign * 0.92,
+        start + i * access.spacingFt,
+        front + sign * 4,
         -0.06,
-        b - a,
-        0.85,
-        0.045,
-        0x908b7f,
+        6,
+        0.74,
+        0.56,
+        0xaaa494,
       );
-    }
-    for (const x of [left, right])
-      box(x, front + sign * 13, -0.26, 1, 25, 0.87, 0xb8b29f);
-    for (let x = left + 8, slot = 0; x < right - 5; x += 10, slot++) {
-      if (x > -549 && x < -503) continue;
-      cars.stop(x, front, slot);
-      box(x, front + sign * 4, -0.06, 6, 0.74, 0.56, 0xaaa494);
-    }
-    for (const x of [left + 11, right - 15]) {
+    for (const x of [left, right]) {
       const y = front + sign * 6;
       posts.push([x, y]);
       box(x, y, -0.06, 1.5, 1.5, 2.4, 0x93908b);
@@ -152,8 +127,7 @@ function forecourts(site: Site) {
   boxes.name = "illustrative/west/lot-edges";
   boxes.count = count;
   group.add(boxes);
-  cars.finish(group);
-  return { paving, posts, edges, cars };
+  return { posts, edges };
 }
 
 // Cache a directional projection for the ground on both approaches outside the main
@@ -167,7 +141,7 @@ export function roadsideLots(site: Site, trees: Tree[]) {
   mask.anisotropy = 4;
   const { banks, toes, toesFt } = embankments(site);
   const { edges: turfEdges, focus } = grasses(site.street, toesFt);
-  const { paving, posts, edges, cars } = forecourts(site);
+  const { posts, edges } = forecourts(site);
   const shops = storefronts(site);
   const surface = (name: string) =>
     (
@@ -179,7 +153,6 @@ export function roadsideLots(site: Site, trees: Tree[]) {
   const extension = surface("pavement");
   const blend = surface("aerial");
   for (const mat of [
-    paving,
     site.materials.grass,
     ...banks.map((b) => b.material),
     site.aerial.material,
@@ -316,7 +289,6 @@ export function roadsideLots(site: Site, trees: Tree[]) {
       ctx.restore();
     }
     // Contact and short directional shadows on the paving.
-    cars.shade(ctx, dx, dy);
     for (const [x, y, w, d, h] of edges) {
       ctx.fillRect(x - w / 2 - 0.25, y - d / 2 - 0.25, w + 0.5, d + 0.5);
       ctx.fillRect(x + dx * h - w / 2, y + dy * h - d / 2, w, d);

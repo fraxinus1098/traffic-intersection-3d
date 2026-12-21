@@ -81,6 +81,11 @@ const captions: Record<View, [string, string, string]> = {
     "Sheet 27 · Poles K, L, M",
   ],
   Overview: ["Both junctions", "Interchange overview", ""],
+  Aerial: [
+    "Both junctions",
+    "Aerial view",
+    "Plan north up · Approximate lot edges",
+  ],
   Plan: ["Both junctions", "Plan view", ""],
 };
 const modes = ["existing", "proposed", "changes", "split"] as const;
@@ -109,6 +114,7 @@ const names: Partial<Record<View, string>> = {
   Crosswalk: "Pedestrian",
   "Pole A": "Pole A",
   Plan: "Site plan",
+  Aerial: "Aerial view",
 };
 const tour: [View, Display, string][] = [
   [
@@ -175,7 +181,7 @@ function matchingSheet(id: Sheet, mode: Display): Sheet | "" {
   return pair[mode === "existing" ? 0 : 1];
 }
 function junction(v: View) {
-  if (v === "Plan" || v === "Overview") return;
+  if (v === "Plan" || v === "Overview" || v === "Aerial") return;
   return ["NB stop", "NB walk", "Northbound"].includes(v) ? "north" : "south";
 }
 // Northbound sheets are odd and follow their southbound counterpart.
@@ -188,6 +194,7 @@ function sheetFor(v: View, id: Sheet): Sheet {
 const groups: [string, View[]][] = [
   ["Driver approaches", ["WB stop", "EB stop", "SB stop", "NB stop"]],
   ["Pedestrian crossings", ["Channel", "Crosswalk", "NB walk"]],
+  ["Both junctions", ["Aerial"]],
 ];
 const summaries = [24, 25].map((sheet) => {
   function totals(n: number) {
@@ -344,18 +351,21 @@ function App() {
     })),
   ];
   const item = inventory.find((e) => e.key === picked);
-  const description = wide
-    ? poles.length +
-      " mast poles · " +
-      poles.flatMap((p) => p.heads).length +
-      " vehicle heads"
-    : mode !== "existing" || (close && view !== "Pole A")
+  const description =
+    view === "Aerial"
       ? note
-      : view === "Island"
-        ? "Sheet 38 · Existing curb"
-        : view === "Northbound"
-          ? "Sheet 25 · Poles K, H"
-          : "Sheet 24 · Poles C, E";
+      : wide
+        ? poles.length +
+          " mast poles · " +
+          poles.flatMap((p) => p.heads).length +
+          " vehicle heads"
+        : mode !== "existing" || (close && view !== "Pole A")
+          ? note
+          : view === "Island"
+            ? "Sheet 38 · Existing curb"
+            : view === "Northbound"
+              ? "Sheet 25 · Poles K, H"
+              : "Sheet 24 · Poles C, E";
 
   useEffect(() => {
     let active = true;
@@ -487,6 +497,7 @@ function App() {
   // A late texture upload can delay passive effects past the first keydown.
   useLayoutEffect(() => {
     function release() {
+      viewer.current?.aerialReference(false);
       setPreview(false);
       viewer.current?.release();
     }
@@ -573,6 +584,8 @@ function App() {
       }
     }
     function up(e: KeyboardEvent) {
+      if (e.key === " " || e.key === "Enter")
+        viewer.current?.aerialReference(false);
       if (e.key.toLowerCase() === "v") setPreview(false);
       viewer.current?.release(e.code);
     }
@@ -624,7 +637,7 @@ function App() {
     }
     stopTour();
     const restore = scene.bookmark();
-    const next = view === "Overview" ? "Southbound" : view;
+    const next = view === "Overview" || view === "Aerial" ? "Southbound" : view;
     go(next, "proposed");
     if (!photo && next === view) restore();
     scene.traffic(true);
@@ -1450,6 +1463,33 @@ function App() {
               )}
             </>
           )}
+          {view === "Aerial" &&
+            !photo &&
+            !measuring &&
+            !sheet &&
+            !item &&
+            mode !== "split" && (
+              <button
+                className="reference"
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  viewer.current?.aerialReference(true);
+                }}
+                onLostPointerCapture={() =>
+                  viewer.current?.aerialReference(false)
+                }
+                onKeyDown={(e) => {
+                  if (e.key === " " || e.key === "Enter") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    viewer.current?.aerialReference(true);
+                  }
+                }}
+                onBlur={() => viewer.current?.aerialReference(false)}
+              >
+                Hold for USDA aerial · 2022
+              </button>
+            )}
         </aside>
         {light !== "day" && (
           <div className="night-note">
@@ -1468,7 +1508,7 @@ function App() {
             </a>
           </div>
         ) : (
-          (close || view === "Overview") && (
+          (close || view === "Overview" || view === "Aerial") && (
             <a
               className="credits"
               href="https://www.openstreetmap.org/copyright"

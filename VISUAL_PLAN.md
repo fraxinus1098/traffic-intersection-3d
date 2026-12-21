@@ -1,6 +1,6 @@
 # Visual maintenance guide for SH 249 at Spring Cypress Road
 
-**Phases 0–7 are complete.** The December 19, 2026 review covered both junctions, the [30-second cinematic tour](README.md#watch-the-30-second-tour) and the downloadable models. No further visual phase is scheduled.
+**Phases 0–7 are complete.** The December 19, 2026 review covered both junctions, the [30-second cinematic tour](README.md#watch-the-30-second-tour) and the downloadable models. The December 21 access revision follows that review.
 
 Use [Desktop review](#desktop-review) to check a change and [Regenerate bridge lighting](#regenerate-bridge-lighting) when a lighting input changes. The [project brief](PROJECT_BRIEF.md) explains the design goals. The full experiment log is available in Git at `2e764da` in `VISUAL_PLAN.md`.
 
@@ -27,6 +27,15 @@ The baseline viewer was `cd93e40`. The [Staubbach Falls rendering notes](https:/
 | 5 · Indirect light | Retained baked lighting and automatic detail. Screen-space lighting darkened beams and broke the pavement match in Compare. | [Bridge daylight](ASSUMPTIONS.md#bridge-daylight-volume) |
 | 6 · Traffic | Nearby actors load in stages. Vehicles leave room for the driver camera. Leaf tips move during the example. Stop restores the starting view. | [Traffic demo](docs/images/traffic.jpg) and [traffic assumptions](ASSUMPTIONS.md#traffic-detail) |
 | 7 · Presentation | Six cinematic shots include a matched driver comparison, manual takeover, replay and reduced motion. | [Tour code](src/cinematic.ts) and [bridge shot](docs/images/cinematic.jpg) |
+
+## Road and driveway review · December 21, 2026
+
+Use **More → Aerial view** with Existing and labels off. Press and hold the USDA aerial button with the pointer, Space or Enter. The photo uses the original registration at the same zoom and angle. Release to see the model. Start from the preset for plan north up. The photo and project plans represent different dates.
+
+1. Check the opening in the west median opposite the southern parking aisle. Follow the next driveway east into the angled lot. Look for turf or a curb closing the entrance in either layout.
+2. Check both frontage roads at the north and south ends of the study. The road edges should continue through the sheet limits. Follow the two driveways on the north side of the east bend and both outer entrances farther east.
+3. Compare the returns in Site plan with sheets 38–41. Rebuild with `python3 scripts/curbs.py` after editing [the lot boundaries](data/access.json). Run `npm run check` for the seven openings and four connections beyond the study. See the [placement assumptions](ASSUMPTIONS.md#commercial-surroundings).
+4. Check [Aerial view](docs/images/aerial.jpg), [Overview](docs/images/overview.jpg), both crosswalks and the westbound stop. Keep parked vehicles, lot shading and the aerial reference separate from the signal comparison.
 
 ## Desktop review
 
@@ -83,7 +92,7 @@ The default browser is Playwright Chromium. To use an installed Chrome and a sep
 
 ### Gallery and downloads
 
-Run `npm run gallery -- northbound sunset traffic` with the affected names, or `npm run gallery` for all 14 images. Review the [README gallery](README.md) and retain the street-photo attribution. Commit the selected images and any credited runtime assets. Keep builds, downloaded originals, raw LiDAR and review captures out of Git.
+Run `npm run gallery -- northbound sunset traffic` with the affected names, or `npm run gallery` for all 15 images. Review the [README gallery](README.md) and retain the street-photo attribution. Commit the selected images and any credited runtime assets. Keep builds, downloaded originals, raw LiDAR and review captures out of Git.
 
 After packaging changes, check missing street assets, the fallback without floating-point render targets, Save PNG and credits. The [export script](scripts/export.mjs) opens the standalone HTML over `file://` with networking disabled and exercises traffic, a photo, sheet 40 and the cinematic tour through Night. It also checks both static GLBs. The [KMZ exporter](scripts/earth.py) verifies ten pole locations and the pavement polygon count.
 
@@ -118,7 +127,7 @@ Both layouts use a 240 × 240 shaft map across 148 vertical faces. The web viewe
 
 4. Rebuild and repeat the [desktop review](#desktop-review). Check the bridge in both layouts and the standalone viewer.
 
-## Final desktop measurements
+## December 19 desktop measurements
 
 The December 19, 2026 review used an Intel Core i7-9700K and NVIDIA GeForce GTX 1060 6 GB with ANGLE Direct3D 11, headless Chrome 159.0.8154.112 and a local production preview at 1480 × 860. These measurements describe one desktop. They do not establish a minimum GPU.
 

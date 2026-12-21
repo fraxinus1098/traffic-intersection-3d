@@ -152,6 +152,16 @@ aside {
   border: 1px solid #ffffff33;
   border-radius: 10px;
 }
+aside .reference {
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  margin-top: 5px;
+}
+aside .reference:active {
+  background: var(--accent);
+  color: #101e2b;
+}
 aside small {
   font-size: 10px;
   text-transform: uppercase;

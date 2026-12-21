@@ -1,3 +1,4 @@
+import { inLot } from "./access";
 import * as T from "three";
 import { corridors } from "./corridors";
 import curbs from "../data/curbs.json";
@@ -64,7 +65,7 @@ function vergeTufts(toesFt: number[][]) {
       const [c, d] = ring[(i + 1) % ring.length];
       edges.moveTo(a, b);
       edges.lineTo(c, d);
-      scatter(a, b, c, d, 1.4);
+      scatter(a, b, c, d, 0.95);
     }
   for (const [a, b, c, d] of toesFt) scatter(a, b, c, d, 0.52);
   return { tufts, edges };
@@ -124,6 +125,8 @@ export function grasses(street: T.Group, toesFt: number[][]) {
   const { tufts, edges } = vergeTufts(toesFt);
   const patches = new Map<string, number[][]>();
   function plant(x: number, y: number, base: number, width = 0.34) {
+    // The smaller clumps were already checked by vergeTufts.
+    if (width === .34 && (x < -400 ? inLot(x, y) : !onTurf(x, y, 1.15))) return;
     const key = Math.floor((x * ft) / 16) + "," + Math.floor((y * ft) / 16);
     if (!patches.has(key)) patches.set(key, []);
     const growth =

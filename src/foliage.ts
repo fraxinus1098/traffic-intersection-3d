@@ -1,3 +1,4 @@
+import { inLot } from "./access";
 import { frontageTrees, rooflines } from "./skyline";
 import { shrubs } from "./roadsideLots";
 import * as T from "three";
@@ -319,8 +320,14 @@ export function foliage(
   horizon.instanceColor!.needsUpdate =
     horizon.instanceMatrix.needsUpdate = true;
   const beds = shrubs();
-  const west = [...westGroves(), ...beds.filter((t) => t.x < 0)];
-  const east = [...eastGroves(), ...beds.filter((t) => t.x > 0), ...frontage];
+  const west = [...westGroves(), ...beds.filter((t) => t.x < 0)].filter(
+    (t) => !inLot(t.x, t.y),
+  );
+  const east = [
+    ...eastGroves(),
+    ...beds.filter((t) => t.x > 0),
+    ...frontage,
+  ].filter((t) => !inLot(t.x, t.y));
   const distantForms = [form(false, true), form(true, true)];
   // Keep opposite stands in separate batches for frustum culling.
   for (const [prefix, group] of [

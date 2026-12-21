@@ -8,6 +8,12 @@ See how a proposed traffic signal upgrade would change two intersections in Harr
 
 [![Aerial view of both frontage roads with the six proposed signal poles labeled](docs/images/overview.jpg)](https://fraxinus1098.github.io/traffic-intersection-3d/)
 
+## Compare the model with aerial imagery
+
+[![Plan north up with the bridge, frontage roads and parking entrances visible](docs/images/aerial.jpg)](https://fraxinus1098.github.io/traffic-intersection-3d/?view=Aerial&layout=existing&labels=off)
+
+Choose **More → Aerial view**. Hold the **USDA aerial** button to see the 2022 photograph, then release to return to the same spot in the model. Zoom in on a driveway or follow Spring Cypress Road east around the bend. The photograph predates the plans. Driveway continuations, parking rows and road edges beyond the drawings are approximate.
+
 ## What would change?
 
 The TxDOT plans show four existing signal poles supporting 14 vehicle signals. The proposed layout has six poles and 20 vehicle signals, along with new pedestrian equipment, ramps and pavement markings. **Existing** shows what the project plans recorded. Street conditions may differ.
@@ -58,9 +64,9 @@ At street level, follow the pavement joints across the intersection and watch th
 
 | File | How to use it |
 |---|---|
-| [Offline HTML viewer](https://fraxinus1098.github.io/traffic-intersection-3d/SH249.html) · about 5.67 MB | Right-click the link and choose **Save link as**. Double-click the saved file to open it in a WebGL 2 browser. The model, tour, photos and plan layers are included. |
+| [Offline HTML viewer](https://fraxinus1098.github.io/traffic-intersection-3d/SH249.html) · about 5.68 MB | Right-click the link and choose **Save link as**. Double-click the saved file to open it in a WebGL 2 browser. The model, tour, photos and plan layers are included. |
 | [Google Earth KMZ](https://fraxinus1098.github.io/traffic-intersection-3d/SH249.kmz) · 108 KB | Open in Google Earth Pro. Turn on one layout at a time to explore pavement markings and simplified signal locations. |
-| [Existing GLB](https://fraxinus1098.github.io/traffic-intersection-3d/existing.glb) · 15.56 MB · [Proposed GLB](https://fraxinus1098.github.io/traffic-intersection-3d/proposed.glb) · 18.09 MB | Open either static model in a 3D viewer that supports GLB. |
+| [Existing GLB](https://fraxinus1098.github.io/traffic-intersection-3d/existing.glb) · 15.64 MB · [Proposed GLB](https://fraxinus1098.github.io/traffic-intersection-3d/proposed.glb) · 18.17 MB | Open either static model in a 3D viewer that supports GLB. |
 
 The viewer and all downloads update together after each successful GitHub Pages deployment. For a one-click HTML download, open the viewer and choose **Tools → Download offline viewer**. [Credits and licenses](https://fraxinus1098.github.io/traffic-intersection-3d/credits.txt) accompany the downloads.
 
@@ -68,7 +74,7 @@ The viewer and all downloads update together after each successful GitHub Pages 
 
 This Three.js and React viewer uses [selected plan sheets](data/reference/SH249_Select_Sheets.pdf) from TxDOT project **0720-03-153**, USGS elevation summaries, USDA aerial imagery, [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), two Mapillary photos by graharg, textures from Poly Haven and [vehicle and pedestrian models by vinish.dev](SOURCE_DATA.md#close-traffic-and-walkers).
 
-The web viewer loads extra textures, trees and detailed traffic as you need them. The offline HTML uses simpler generated versions so it fits in one file, and leaves out some planting, parking, shadows and damp pavement. Walking and traffic need a WebGL 2 browser with hardware acceleration.
+The web viewer loads extra textures, trees and detailed traffic as you need them. The offline HTML uses simpler generated versions so it fits in one file, and leaves out some planting, parking details, shadows and damp pavement. Walking and traffic need a WebGL 2 browser with hardware acceleration.
 
 See the [sources and credits](SOURCE_DATA.md) and [modeling assumptions](ASSUMPTIONS.md).
 
@@ -101,7 +107,7 @@ Use Node 22.17+ and Python 3.10+. Run `npm ci`, then `npm run dev`. No credentia
 | `npm run preview` | Serves the build, with full detail and no internet connection needed |
 | `npm test` | Runs the browser tests. Run `npx playwright install chromium` once first |
 | `npm run export` | Adds the offline HTML, GLB, KMZ and credits to an existing build. Needs `pip install pyproj` |
-| `npm run gallery` | Refreshes the 14 README images from an existing build |
+| `npm run gallery` | Refreshes the 15 README images from an existing build |
 
 Run the full test suite before merging. Publishing skips the timing-sensitive `tests/movement.spec.ts`. Leave `dist/` out of Git.
 

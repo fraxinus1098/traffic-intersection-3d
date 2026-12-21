@@ -24,6 +24,7 @@ export const views = [
   "Southbound",
   "Northbound",
   "Overview",
+  "Aerial",
   "Plan",
 ] as const;
 export type View = (typeof views)[number];
@@ -42,6 +43,22 @@ export function createViewer(
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   host.append(renderer.domElement);
   const scene = new T.Scene();
+  // Use the original registered plane and UVs. The reference bypasses
+  // the backdrop tint, shadows and tone mapping at the current camera.
+  const reference = new T.Mesh(
+    site.aerial.geometry,
+    new T.MeshBasicMaterial({
+      map: site.aerial.material.map,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+  );
+  reference.name = "review/NAIP2022";
+  reference.renderOrder = 100;
+  reference.visible = false;
+  site.aerial.add(reference);
   const shading = contacts(site);
   const horizon = new T.Mesh(
     new T.PlaneGeometry(1000, 1000).rotateX(-Math.PI / 2),
@@ -56,6 +73,7 @@ export function createViewer(
       ? undefined
       : crossing(renderer, lights, site, draw);
   lights.set("day");
+  site.lots.update(sky.material.uniforms.sunDir.value, false);
   const ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 1300);
   const perspective = new T.PerspectiveCamera(45, 1, 0.05, 1000);
   let camera: T.OrthographicCamera | T.PerspectiveCamera = perspective;
@@ -128,6 +146,7 @@ export function createViewer(
     damp = wet && preset !== "day";
     if (detailPack) detailPack.set(preset);
     else lights.set(preset);
+    site.lots.update(sky.material.uniforms.sunDir.value, preset === "night");
     simulation?.night(preset === "night");
     if (refresh) draw();
   }
@@ -258,6 +277,7 @@ export function createViewer(
       const p = pin.pos.clone().project(camera);
       pin.tag.hidden =
         !labels ||
+        reference.visible ||
         !!photo ||
         (mode !== "changes" && mode !== pin.mode) ||
         camera === perspective ||
@@ -314,7 +334,9 @@ export function createViewer(
             ? aspect < 0.88
               ? [201, 355]
               : [303, 167]
-            : [326, 184];
+            : view === "Aerial"
+              ? [465, 270]
+              : [326, 184];
     const span = Math.max(height, width / aspect) / 2;
     Object.assign(ortho, {
       top: span,
@@ -450,6 +472,7 @@ export function createViewer(
     site.pavement.proposed.visible = true;
     overlay.measure();
     overlay.sheet("", 0);
+    reference.visible = false;
     view = next;
     const detail = isPerspective(view);
     controls.enabled = !detail;
@@ -458,7 +481,7 @@ export function createViewer(
     controls.maxPolarAngle = detail ? Math.PI - 0.05 : Math.PI / 2 - 0.008;
     sky.visible = horizon.visible = detail;
     site.street.visible = detail;
-    site.backdrop.visible = detail || view === "Overview";
+    site.backdrop.visible = detail || view === "Overview" || view === "Aerial";
     if (site.mainlanes.visible !== (view !== "Plan")) {
       shading.feet.visible = site.mainlanes.visible = view !== "Plan";
     }
@@ -482,7 +505,7 @@ export function createViewer(
       camera.position
         .copy(controls.target)
         .add(
-          view === "Plan"
+          view === "Plan" || view === "Aerial"
             ? new T.Vector3(0, 230, 0.001)
             : view === "Island"
               ? new T.Vector3(15, 87, 36)
@@ -731,6 +754,7 @@ export function createViewer(
     highlights.existing.dispose();
     highlights.proposed.dispose();
     detailPack?.dispose();
+    site.lots.occlusion.dispose();
     lights.dispose();
     renderer.dispose();
     host.replaceChildren();
@@ -808,6 +832,12 @@ export function createViewer(
       );
     },
     show,
+    aerialReference(on: boolean) {
+      const visible = on && view === "Aerial" && !photo;
+      if (visible === reference.visible) return;
+      reference.visible = visible;
+      draw();
+    },
     toggleLabels,
     dispose,
     measure,

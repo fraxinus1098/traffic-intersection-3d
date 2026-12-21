@@ -101,6 +101,7 @@ function joint(pixel: number, spacing: number, grain: number) {
 
 // Two panels per tile along each concrete axis. Spans are in plan feet.
 const tiles = {
+  asphalt: { size: 512, seed: 3841, widthFt: 66, heightFt: 66 },
   road: { size: 1024, seed: 116, widthFt: 30, heightFt: 24 },
   walk: { size: 512, seed: 412, widthFt: 12, heightFt: 12 },
   grass: { size: 512, seed: 76, widthFt: 79, heightFt: 79 },
@@ -125,7 +126,9 @@ function detail(kind: keyof typeof tiles) {
         grain = grit(u, v);
       let tone: number,
         tint = 0;
-      if (kind === "grass") {
+      if (kind === "asphalt") {
+        tone = 193 + patch * 5 + grain * 18 + fleck * 63;
+      } else if (kind === "grass") {
         const broad = meadow(u, v) * 9;
         tone = 193 + fleck * 76 + patch * 9 + grain * 26 + broad;
         tint = patch * 10 + broad;
@@ -135,7 +138,9 @@ function detail(kind: keyof typeof tiles) {
         tone = 214 + fleck * 41 + patch * 14 + grain * 17 + strokes(u, v) * 11;
         tone += joint(x, size / 2, grain) + joint(y, size / 2, grain);
         // Slight batch variation between adjoining pours.
-        tone += (u < 0.5 ? 5 : -5) + (v < 0.5 ? -3 : 3);
+        tone +=
+          ((u < 0.5 ? 5 : -5) + (v < 0.5 ? -3 : 3)) *
+          (kind === "road" ? 0.3 : 1);
         if (random() < 0.055) tone -= random() * 105;
       }
       pixels.data[i] = tone + tint;
@@ -226,6 +231,8 @@ function galvanized() {
     roughness: 0.34,
   });
 }
+
+export const asphaltMap = () => detail("asphalt");
 
 export type Finishes = ReturnType<typeof finishes>;
 

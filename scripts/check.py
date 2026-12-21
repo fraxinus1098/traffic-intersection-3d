@@ -122,6 +122,59 @@ for road in roads:
                 assert abs(xy[1-axis]-(x,y)[1-axis]) > span/2, (road['id'],tree)
 print('Six unmarked approaches clear all surveyed trunks')
 
+# Sweep a 16 ft wide path through the raised ground in each layout. A
+# single point at the road edge would miss a curb closing the back of a drive.
+def contains(ring, x, y):
+    inside = False
+    a, b = ring[-1]
+    for c, d in ring:
+        if (b > y) != (d > y) and x < a + (c-a)*(y-b)/(d-b):
+            inside = not inside
+        a, b = c, d
+    return inside
+
+
+access = read('access.json')
+lots = {p['id']: p['boundaryFt'] for p in access['lots']}
+assert len(lots) == len(access['lots']) == 4 and access['units'] == 'ft'
+drives = [
+    ('northwest', (-282, 177), (-352, 139)),
+    ('southwest', (-324, -64), (-324, -107)),
+    ('southwest', (-63, -207), (-124, -248)),
+    ('northeast', (141, 131), (193, 160)),
+    ('northeast', (318, 58), (318, 118)),
+    ('northeast', (412, 58), (412, 118)),
+    ('southeast', (326, -237), (418, -198)),
+]
+for lot, (x, y), (a, b) in drives:
+    length = math.hypot(a-x, b-y)
+    assert contains(lots[lot], a, b)
+    for i in range(math.ceil(length)+1):
+        t = i / math.ceil(length)
+        for offset in (-8, -4, 0, 4, 8):
+            u = x + t*(a-x) - offset*(b-y)/length
+            v = y + t*(b-y) + offset*(a-x)/length
+            for kind in ('existing', 'proposed', 'grass'):
+                assert not any(sum(contains(r, u, v) for r in poly) % 2
+                               for poly in curbs[kind]), (lot, kind, u, v)
+
+# Four more connections cross the edge of an illustrative approach.
+for side, lot, x, sign in [('west', 'northwest', -668, 1), ('west', 'southwest', -526, -1),
+                           ('east', 'northeast', 604, 1), ('east', 'southeast', 647, -1)]:
+    rows = next(r['sectionsFt'] for r in roads if r['id'] == side)
+    for station in (x-8, x, x+8):
+        a, b = next((a, b) for a, b in zip(rows, rows[1:])
+                    if (station-a[0])*(station-b[0]) <= 0)
+        t = (station-a[0])/(b[0]-a[0])
+        _, y, width = (u+t*(v-u) for u, v in zip(a, b))
+        assert contains(lots[lot], station, y+sign*width/2), (lot, station)
+assert len({r['id'] for r in access['rows']}) == len(access['rows'])
+for row in access['rows']:
+    occupied = row['occupied']
+    assert len(occupied) == len(set(occupied))
+    assert all(0 <= i < row['spaces'] for i in occupied)
+print('Seven curb openings and four outer driveways connect to the lots')
+
 bridge = read('bridge.json')
 assert abs(math.hypot(*bridge['axis'])-1) < .0001
 assert sum(len(b['columns']) for b in bridge['bentsFt'].values()) == 37

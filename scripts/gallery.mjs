@@ -40,6 +40,7 @@ try {
   page.on("pageerror", (error) => errors.push(error.message));
   for (const [name, view, layout, options = ""] of [
     ["overview", "Overview", "proposed"],
+    ["aerial", "Aerial", "existing", "&labels=off"],
     ["existing", "Pole A", "existing"],
     ["proposed", "Pole A", "proposed"],
     ["changes", "Southbound", "changes"],
@@ -61,7 +62,7 @@ try {
     );
     await page.waitForSelector("header nav button:enabled");
     await page.waitForLoadState("networkidle");
-    if (!["overview", "changes", "photo", "plan"].includes(name)) {
+    if (!["overview", "aerial", "changes", "photo", "plan"].includes(name)) {
       const sky = name === "sunset" ? "rocky-ridge" : "kloofendal";
       await page.waitForFunction(
         (sky) => {
