@@ -106,10 +106,21 @@ Use Node 22.17+ and Python 3.10+. Run `npm ci`, then `npm run dev`. No credentia
 | `npm run build` | Type-checks and builds the viewer in `dist/` |
 | `npm run preview` | Serves the build, with full detail and no internet connection needed |
 | `npm test` | Runs the browser tests. Run `npx playwright install chromium` once first |
+| `npm run test:parking` | Checks parked vehicle positions, bay fit, ground contact, wheel stops and driveway clearance in two browser tests |
 | `npm run export` | Adds the offline HTML, GLB, KMZ and credits to an existing build. Needs `pip install pyproj` |
 | `npm run gallery` | Refreshes the 15 README images from an existing build |
 
-Run the full test suite before merging. Publishing skips the timing-sensitive `tests/movement.spec.ts`. Leave `dist/` out of Git.
+### Choosing checks
+
+| Change | Local verification |
+|---|---|
+| Documentation only | Check the edited text and links. Skip the build and browser tests. |
+| Local visual experiment or small appearance tweak | Compare the affected desktop views. Group related tweaks into one review. |
+| Viewer code or behavior | Build once per batch. Run the tests for the affected behavior, such as `npm run test:parking` for parking or `npm test -- --grep "traffic loads"` for vehicle loading. |
+| Plan data or geometry | Run `npm run check` and compare affected geometry with the sheets using the [visual guide](VISUAL_PLAN.md#desktop-review). |
+| Shared behavior across features, or before merging viewer changes | Run `npm run check`, `npm run build` and the full `npm test`, including movement and automated mobile coverage. |
+
+Publishing skips the timing-sensitive `tests/movement.spec.ts`. Leave `dist/` out of Git.
 
 Before changing the bridge or its lighting, read [how to regenerate the lightmaps](VISUAL_PLAN.md#regenerate-bridge-lighting). Before changing plan data, read the [source notes](SOURCE_DATA.md).
 

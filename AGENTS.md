@@ -5,5 +5,6 @@ Read README.md, PROJECT_BRIEF.md, SOURCE_DATA.md and VISUAL_PLAN.md before chang
 - Keep plan data in data/, rendering in src/site.ts and src/viewer.ts, and controls in src/main.tsx. Extract focused modules as the scene grows.
 - Preserve sheet references, stable IDs and explicit units. Scope IDs by condition and equipment type. Document assumptions separately from plan facts.
 - Keep the initial experience static-host friendly. Avoid raw LiDAR, binary scene files and committed build outputs. Retain attribution when adapting data.
-- Run npm run check, npm run build and npm test after changes. Focus visual work and screenshot review on desktop only. Leave existing automated mobile coverage in place. Compare altered geometry with plan sheets and update tests with any deliberate data revisions.
+- Match verification to the change. Skip builds and browser tests for documentation alone. For local visual trials, inspect the affected desktop views. Batch small edits, then run the relevant checks once. See README.md for commands, including npm run test:parking.
+- Run the full suite before merging viewer changes or after broad changes to shared behavior. Keep existing automated mobile coverage. Compare altered plan geometry with the sheets and update tests for deliberate data revisions.
 - Update VISUAL_PLAN.md when new visual work lands. Keep local development independent of publishing.

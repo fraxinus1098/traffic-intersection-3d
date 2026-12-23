@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "scripts": {
     "test": "playwright test",
+    "test:parking": "playwright test preview.spec.ts --grep \"Aerial keeps|both approaches share\"",
     "dev": "vite",
     "build": "tsc --noEmit && vite build --base=./",
     "preview": "vite preview",

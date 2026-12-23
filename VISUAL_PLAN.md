@@ -37,18 +37,17 @@ Use **More → Aerial view** with Existing and labels off. Press and hold the US
 3. Compare the returns in Site plan with sheets 38–41. Rebuild with `python3 scripts/curbs.py` after editing [the lot boundaries](data/access.json). Run `npm run check` for the seven openings and four connections beyond the study. See the [placement assumptions](ASSUMPTIONS.md#commercial-surroundings).
 4. Check [Aerial view](docs/images/aerial.jpg), [Overview](docs/images/overview.jpg), both crosswalks and the westbound stop. Keep parked vehicles, lot shading and the aerial reference separate from the signal comparison.
 
+## Local parked vehicle trial · December 23, 2026
+
+The [Phase 0 experiment log](docs/TRIPO_PLAN.md#experiment-log) compares the red SUV in `nw-bend` space 0 with a parked crew cab and one H2.5 van. Use Pole A for the silhouette, the curb and lot sides for wheel contact and glazing, and Crosswalk as an unchanged control. The December 21 lot revision has 92 occupied spaces. The 18 cars in the earlier roadside review describe the original layout.
+
+Open `visual-review/tripo/index.html` on the review machine to compare captures. The local trial leaves the gallery, runtime assets, plan data and downloads unchanged.
+
 ## Desktop review
 
-Follow the [developer setup](README.md#for-developers). Keep visual review on desktop. Run the full local browser suite, including movement and the existing automated mobile tests.
+Follow the [developer setup](README.md#for-developers) and [choose checks by change](README.md#choosing-checks). Keep visual review on desktop. For a local material or vehicle trial, compare the affected views. Run `npm run test:parking` when parking behavior changes. Use `npm run export` after packaging changes.
 
-```sh
-npm run check
-npm run build
-npm test
-npm run export
-```
-
-If geometry changes, run `python3 scripts/check.py --pdf` with PyMuPDF after Playwright clears `test-results/`. Compare signals on sheets 24–27, surfaces on 38–41 and equipment on 23, 28 and 67. Inspect curb outlines, ramp runs and pad centres at both crossings. Update tests for deliberate data revisions. See the [vector audit](SOURCE_DATA.md#signal-and-surface-vector-audit).
+If plan geometry changes, run `python3 scripts/check.py --pdf` with PyMuPDF. When also running Playwright, run the PDF check last because Playwright clears `test-results/`. Compare signals on sheets 24–27, surfaces on 38–41 and equipment on 23, 28 and 67. Inspect curb outlines, ramp runs and pad centres at both crossings. Update tests for deliberate data revisions. See the [vector audit](SOURCE_DATA.md#signal-and-surface-vector-audit).
 
 ### Capture a comparison
 
