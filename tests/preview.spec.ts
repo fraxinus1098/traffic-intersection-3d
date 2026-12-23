@@ -373,6 +373,242 @@ test("Aerial keeps the bridge, parking and drives visible in both layouts", asyn
   await expect.poll(visible).toBe(false);
 });
 
+test("parked detail keeps all 92 bays, paint, headings and tires across the four lots", async ({
+  page,
+}) => {
+  test.setTimeout(150000);
+  test.skip(
+    !["executive-sedan", "luxury-suv"].every((id) =>
+      existsSync("data/parking/parked-" + id + ".gltf"),
+    ),
+    "Optional parking pack absent",
+  );
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith(".gltf")) requests.push(r.url());
+  });
+  await page.goto("/?view=Overview&labels=off");
+  const button = cameraButton(page);
+  await expect(button("Pole A")).toBeEnabled({ timeout: 30000 });
+  expect(requests).toHaveLength(0);
+  const original = await page.evaluate((access) => {
+    const root = window.frame.scene.getObjectByName("illustrative/parking")!;
+    const result: Record<
+      string,
+      { type: string; transform: number[]; color: number[] }
+    > = {};
+    const m = root.matrix.clone();
+    for (const type of ["sedan", "suv"]) {
+      const mesh = root.getObjectByName(
+        root.name + "/" + type,
+      ) as InstancedMesh;
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, m);
+        const p = m.elements;
+        for (const row of access.rows) {
+          const a = (row.angleDeg * Math.PI) / 180;
+          const j = row.occupied.find(
+            (k) =>
+              Math.hypot(
+                p[12] - row.firstFt[0] - k * access.spacingFt * Math.cos(a),
+                -p[14] - row.firstFt[1] - k * access.spacingFt * Math.sin(a),
+              ) < 0.001,
+          );
+          if (j === undefined) continue;
+          result[row.id + "/" + j] = {
+            type,
+            transform: m.toArray(),
+            color: Array.from(
+              mesh.instanceColor!.array.slice(3 * i, 3 * i + 3),
+            ),
+          };
+        }
+      }
+    }
+    return result;
+  }, access);
+  expect(Object.keys(original)).toHaveLength(92);
+  await button("Pole A").click();
+  await page.waitForFunction(
+    () =>
+      ["executive-sedan", "luxury-suv"].every(
+        (id) =>
+          window.frame.scene.getObjectByName(
+            "illustrative/parking/parked-" + id,
+          )?.visible,
+      ),
+    undefined,
+    { timeout: 60000 },
+  );
+  const seen = new Set<string>();
+  // Survey from above each lot with the perspective camera. Switching
+  // conditions runs the normal culling and repacking code at each pose.
+  for (const [x, z] of [
+    [-149, -41],
+    [-166, 58],
+    [-97, 49],
+    [129, -50],
+    [163, 52],
+  ]) {
+    await page.evaluate(
+      ([x, z]) => {
+        const camera = window.frame.camera as import("three").PerspectiveCamera;
+        camera.position.set(x, 57, z);
+        camera.lookAt(x, 0, z - 0.01);
+        camera.zoom = 0.45;
+        camera.updateProjectionMatrix();
+      },
+      [x, z],
+    );
+    await button("Compare").click();
+    const detailed = await page.evaluate(
+      ({ original, spacing }) => {
+        const root = window.frame.scene.getObjectByName(
+          "illustrative/parking",
+        )!;
+        const place = root.matrix.clone(),
+          m = place.clone(),
+          v = root.position.clone();
+        const remaining = new Set(Object.keys(original));
+        const close: string[] = [];
+        for (const [type, id] of [
+          ["sedan", "executive-sedan"],
+          ["suv", "luxury-suv"],
+        ]) {
+          const base = root.getObjectByName(
+            root.name + "/" + type,
+          ) as InstancedMesh;
+          for (let j = 0; j < base.count; j++) {
+            base.getMatrixAt(j, m);
+            const key = [...remaining].find(
+              (k) =>
+                original[k].type === type &&
+                place.fromArray(original[k].transform).equals(m),
+            );
+            if (!key) throw Error("Unexpected fallback");
+            remaining.delete(key);
+          }
+          const group = root.getObjectByName(root.name + "/parked-" + id)!;
+          if (!group.visible) continue;
+          const ids = group.userData.stalls as string[];
+          for (const [j, key] of ids.entries()) {
+            const ref = original[key];
+            if (!remaining.delete(key) || ref.type !== type)
+              throw Error("Duplicate or misplaced " + key);
+            close.push(key);
+            place.fromArray(ref.transform).invert();
+            const low = [Infinity, Infinity, Infinity, Infinity];
+            let painted = false;
+            for (const part of group.children as InstancedMesh[]) {
+              if (part.count !== ids.length) throw Error("Missing part " + key);
+              if (part.name === "contact") continue;
+              part.getMatrixAt(j, m);
+              m.premultiply(place);
+              if (part.instanceColor) {
+                if (
+                  !ref.color.every(
+                    (c, k) => part.instanceColor!.array[3 * j + k] === c,
+                  ) ||
+                  m.elements[10] >= 0
+                )
+                  throw Error("Paint or heading " + key);
+                painted = true;
+              }
+              const p = part.geometry.getAttribute("position");
+              for (let i = 0; i < p.count; i++) {
+                v.fromBufferAttribute(p, i).applyMatrix4(m);
+                if (Math.abs(v.x) > spacing / 2 || Math.abs(v.z) > 9)
+                  throw Error("Outside bay " + key);
+                const corner = Number(v.x > 0) + 2 * Number(v.z > 0);
+                low[corner] = Math.min(low[corner], v.y);
+              }
+            }
+            if (!painted || low.some((y) => Math.abs(y) > 0.001))
+              throw Error("Incomplete car or floating tire " + key);
+          }
+        }
+        if (remaining.size) throw Error("Empty bays " + [...remaining]);
+        return close;
+      },
+      { original, spacing: access.spacingFt },
+    );
+    for (const id of detailed) seen.add(id);
+    await button("proposed").click();
+  }
+  expect([...seen].sort()).toEqual(Object.keys(original).sort());
+  await button("Overview").click();
+  await page.waitForFunction(
+    () =>
+      ["suv", "sedan"].reduce(
+        (n, type) =>
+          n +
+          (
+            window.frame.scene.getObjectByName(
+              "illustrative/parking/" + type,
+            ) as InstancedMesh
+          ).count,
+        0,
+      ) === 92,
+  );
+  await button("Pole A").click();
+  expect(requests).toHaveLength(2);
+  expect(new Set(requests).size).toBe(2);
+});
+
+test("parked detail holds the generated cars during loading and on a broken model", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  test.skip(
+    !["executive-sedan", "luxury-suv"].every((id) =>
+      existsSync("data/parking/parked-" + id + ".gltf"),
+    ),
+    "Optional parking pack absent",
+  );
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let failed = 0;
+  await page.route("**/parked-executive-sedan*.gltf", async (route) => {
+    failed++;
+    await gate;
+    await route.fulfill({ body: "{}" });
+  });
+  await openPoleA(page);
+  const counts = () =>
+    page.evaluate(() =>
+      ["sedan", "suv"].map(
+        (type) =>
+          (
+            window.frame.scene.getObjectByName(
+              "illustrative/parking/" + type,
+            ) as InstancedMesh
+          ).count,
+      ),
+    );
+  try {
+    await expect.poll(() => failed, { timeout: 30000 }).toBe(1);
+    expect(await counts()).toEqual([49, 43]);
+  } finally {
+    release();
+  }
+  await page.waitForFunction(
+    () =>
+      window.frame.scene.getObjectByName(
+        "illustrative/parking/parked-luxury-suv",
+      )?.visible,
+    undefined,
+    { timeout: 45000 },
+  );
+  const [sedans, suvs] = await counts();
+  expect(sedans).toBe(49);
+  expect(suvs).toBeLessThan(43);
+  await cameraButton(page)("Compare").click();
+  expect(await counts()).toEqual([sedans, suvs]);
+  expect(failed).toBe(1);
+});
+
 test("inspect layouts, view presets and labels", async ({ page }) => {
   test.setTimeout(90000);
   await openPoleA(page);
@@ -1439,6 +1675,8 @@ test("both approaches share one branch atlas and tolerate a missing pack", async
     edges: true,
   };
   await expect.poll(inspect, { timeout: 25000 }).toEqual(detail);
+  // Overhead restores the complete pair of generated instance buffers.
+  await cameraButton(page)("Overview").click();
   // Stops and light bases must leave the driveway throats open. In the
   // west lots the north drive is farther west than the south drive.
   const front = await page.evaluate(() => {
@@ -1487,6 +1725,7 @@ test("both approaches share one branch atlas and tolerate a missing pack", async
     };
   });
   expect(front).toEqual({ occupied: 18, capacity: true });
+  await cameraButton(page)("Pole A").click();
   await page.getByRole("button", { name: "Compare", exact: true }).click();
   expect(await inspect()).toEqual(detail);
   await page.route(/\/branches(?:-[\w-]+)?\.webp$/, (route) =>
@@ -1831,7 +2070,7 @@ test("traffic loads nearby types once and keeps the procedural car on a failed d
     await page.evaluate(() =>
       performance
         .getEntriesByType("resource")
-        .some((r) => r.name.endsWith(".gltf")),
+        .some((r) => r.name.endsWith(".gltf") && !r.name.includes("/parked-")),
     ),
   ).toBe(false);
   let failed = 0;
@@ -2146,7 +2385,7 @@ test("cinematic holds the driver comparison, replays and yields to review", asyn
     await page.evaluate(() =>
       performance
         .getEntriesByType("resource")
-        .some((e) => e.name.endsWith(".gltf")),
+        .some((e) => e.name.endsWith(".gltf") && !e.name.includes("/parked-")),
     ),
   ).toBe(false);
 });

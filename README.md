@@ -74,7 +74,7 @@ The viewer and all downloads update together after each successful GitHub Pages 
 
 This Three.js and React viewer uses [selected plan sheets](data/reference/SH249_Select_Sheets.pdf) from TxDOT project **0720-03-153**, USGS elevation summaries, USDA aerial imagery, [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), two Mapillary photos by graharg, textures from Poly Haven and [vehicle and pedestrian models by vinish.dev](SOURCE_DATA.md#close-traffic-and-walkers).
 
-The web viewer loads extra textures, trees and detailed traffic as you need them. The offline HTML uses simpler generated versions so it fits in one file, and leaves out some planting, parking details, shadows and damp pavement. Walking and traffic need a WebGL 2 browser with hardware acceleration.
+The web viewer loads extra textures, trees and detailed vehicles as you need them. Walk up to any of the four parking lots to see the parked sedans and SUVs in detail, even with the traffic demo off. The offline HTML uses simpler generated versions so it fits in one file, and leaves out some planting, parking details, shadows and damp pavement. Walking and traffic need a WebGL 2 browser with hardware acceleration.
 
 See the [sources and credits](SOURCE_DATA.md) and [modeling assumptions](ASSUMPTIONS.md).
 
@@ -106,7 +106,7 @@ Use Node 22.17+ and Python 3.10+. Run `npm ci`, then `npm run dev`. No credentia
 | `npm run build` | Type-checks and builds the viewer in `dist/` |
 | `npm run preview` | Serves the build, with full detail and no internet connection needed |
 | `npm test` | Runs the browser tests. Run `npx playwright install chromium` once first |
-| `npm run test:parking` | Checks parked vehicle positions, bay fit, ground contact, wheel stops and driveway clearance in two browser tests |
+| `npm run test:parking` | Checks all 92 cars for bay fit, orientation, paint and wheel contact, plus wheel stops, driveway clearance, detail loading and fallback behavior |
 | `npm run export` | Adds the offline HTML, GLB, KMZ and credits to an existing build. Needs `pip install pyproj` |
 | `npm run gallery` | Refreshes the 15 README images from an existing build |
 

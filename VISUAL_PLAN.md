@@ -37,11 +37,20 @@ Use **More → Aerial view** with Existing and labels off. Press and hold the US
 3. Compare the returns in Site plan with sheets 38–41. Rebuild with `python3 scripts/curbs.py` after editing [the lot boundaries](data/access.json). Run `npm run check` for the seven openings and four connections beyond the study. See the [placement assumptions](ASSUMPTIONS.md#commercial-surroundings).
 4. Check [Aerial view](docs/images/aerial.jpg), [Overview](docs/images/overview.jpg), both crosswalks and the westbound stop. Keep parked vehicles, lot shading and the aerial reference separate from the signal comparison.
 
-## Local parked vehicle trial · December 23, 2026
+## Parked vehicles · December 23, 2026
 
-The [Phase 0 experiment log](docs/TRIPO_PLAN.md#experiment-log) compares the red SUV in `nw-bend` space 0 with a parked crew cab and one H2.5 van. Use Pole A for the silhouette, the curb and lot sides for wheel contact and glazing, and Crosswalk as an unchanged control. The December 21 lot revision has 92 occupied spaces. The 18 cars in the earlier roadside review describe the original layout.
+[Environmental Phase 1](docs/TRIPO_PLAN.md#phase-1-rollout) covers all 92 occupied spaces in the four lots. The 18 cars in the original roadside review predate the December 21 access revision. The [source notes](SOURCE_DATA.md#commercial-surroundings) cover regeneration. Local comparisons live in `visual-review/parking-fleet/`. Earlier trials in `visual-review/tripo/` and `visual-review/tripo/phase1/` cover the van and two-space pilot.
 
-Open `visual-review/tripo/index.html` on the review machine to compare captures. The local trial leaves the gallery, runtime assets, plan data and downloads unchanged.
+1. Open [Pole A](docs/images/proposed.jpg) with traffic off. Compare both layouts, low sun and night. Look west on the southbound approach, then check the end of the cinematic tour. Look for changes in wheel contact, missing door panels or body paint on the glass and tires.
+2. For a repeatable street view, append `?view=Pole+A&labels=off&pose=` and one of the values below to the local viewer URL. Coordinates give eye and target in Three.js metres followed by zoom. Inspect the empty spaces between the two original pilot cars in the northwest. The approximate right-of-way line on sheets 38 and 40 crosses illustrative space 3 in `nw-bend`.
+3. Return to Overview or Aerial and then to the same lot. Check that cars stay in place and the browser reuses both models. Block one parking glTF and reload to verify the generated cars remain in its spaces. Run `npm run test:parking` for all four lots.
+
+| View | Pose |
+| --- | --- |
+| Northwest curb | `-100,1.58,-11,-106.5,1.04,-22.77,1` |
+| Southwest rows | `-146,1.58,-1,-146,1.1,52,1` |
+| Northeast | `102,1.6,-37,130,1,-46,1` |
+| Southeast | `112,1.6,32,155,1,39,1` |
 
 ## Desktop review
 

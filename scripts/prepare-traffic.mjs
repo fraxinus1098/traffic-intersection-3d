@@ -14,6 +14,7 @@ import {
 import { MeshoptEncoder } from "meshoptimizer/encoder";
 import { mkdir, writeFile } from "node:fs/promises";
 import { digest } from "./daylight-manifest.mjs";
+import { batchParked, simplifyParked } from "./parked-mesh.mjs";
 import assert from "node:assert/strict";
 
 const inputs = {
@@ -81,9 +82,15 @@ await MeshoptEncoder.ready;
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({ "meshopt.encoder": MeshoptEncoder });
-await mkdir("data/traffic", { recursive: true });
+const parking = process.argv.includes("--parking");
+const directory = parking ? "data/parking" : "data/traffic";
+const originals =
+  process.argv.slice(2).find((arg) => arg !== "--parking") ??
+  "visual-review/actors";
+await mkdir(directory, { recursive: true });
 for (const [id, hash] of Object.entries(inputs)) {
-  const path = (process.argv[2] ?? "visual-review/actors") + "/" + id + ".glb";
+  if (parking && !["luxury-suv", "executive-sedan"].includes(id)) continue;
+  const path = originals + "/" + id + ".glb";
   assert.equal(digest(path), hash, path);
   const doc = await io.read(path);
   const root = doc.getRoot();
@@ -91,7 +98,8 @@ for (const [id, hash] of Object.entries(inputs)) {
   // Use the crossing's distance-based gait in place of time-based clips.
   for (const clip of root.listAnimations()) clip.dispose();
   if (!root.listSkins().length)
-    for (const mesh of root.listMeshes()) batch(doc, mesh);
+    for (const mesh of root.listMeshes())
+      (parking ? batchParked : batch)(doc, mesh);
   // Retain metre-space pivots and inverse bind matrices. Round positions
   // to a common 1/8192 m grid instead of scaling the individual nodes.
   for (const mesh of root.listMeshes())
@@ -101,13 +109,15 @@ for (const [id, hash] of Object.entries(inputs)) {
     }
   await doc.transform(
     prune({ keepSolidTextures: true }),
+    ...(parking ? [simplifyParked] : []),
     reorder({ encoder: MeshoptEncoder, target: "size" }),
     quantize({ pattern: /^(?!POSITION)/, quantizeNormal: 12 }),
   );
   doc.createExtension(EXTMeshoptCompression).setRequired(true);
   const { json, resources } = await io.writeJSON(doc);
-  json.asset.extras.changes =
-    "Trim batched or clips removed, attributes quantized and compressed for the SH 249 traffic demo.";
+  json.asset.extras.changes = parking
+    ? "Simplified static parking, trim batched with vertex colours, texture changes, quantized and compressed for SH 249."
+    : "Trim batched or clips removed, attributes quantized and compressed for the SH 249 traffic demo.";
   for (const item of [...json.buffers, ...json.images]) {
     if (!item.uri) continue;
     const data = Buffer.from(resources[item.uri]);
@@ -118,7 +128,8 @@ for (const [id, hash] of Object.entries(inputs)) {
       data.toString("base64");
   }
   const output = JSON.stringify(json) + "\n";
-  await writeFile("data/traffic/" + id + ".gltf", output);
+  const name = parking ? "parked-" + id : id;
+  await writeFile(directory + "/" + name + ".gltf", output);
   console.log(
     id,
     output.length,

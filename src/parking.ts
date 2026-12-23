@@ -4,8 +4,14 @@ import { bodyShell } from "./coachwork";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-// Static street context in lot-local feet. Keep this independent of the
-// optional traffic models, their loaders and their animation clock.
+// Shared proportions in lot-local feet. Allow for the bumper trim and
+// roof cap on the generated shells when matching the close models.
+const dimensions = [
+  { length: 5.009 / 0.3048, height: 1.498 / 0.3048 },
+  { length: 4.965 / 0.3048, height: 1.848 / 0.3048 },
+];
+
+export type Stall = { id: string; matrix: T.Matrix4; color: T.Color };
 function car(tall: boolean) {
   const parts: T.BufferGeometry[] = [];
   const paint = 0xffffff;
@@ -13,10 +19,11 @@ function car(tall: boolean) {
     tire = 0x222226,
     alloy = 0x727982;
 
-  const half = tall ? 8.1 : 7.45;
+  const { length, height } = dimensions[Number(tall)];
+  const half = length / 2 - 0.12;
   const belt = tall ? 3.6 : 3.05;
-  const roof = tall ? 5.8 : 4.65;
-  const r = tall ? 1.13 : 1;
+  const roof = height - 0.115;
+  const r = tall ? 1.28 : 1.13;
   function add(geo: T.BufferGeometry, color: number) {
     const colors = new T.BufferAttribute(
       new Float32Array(geo.attributes.position.count * 3),
@@ -33,6 +40,13 @@ function car(tall: boolean) {
       colors.setXYZ(i, c.r * shade, c.g * shade, c.b * shade);
     }
     geo.setAttribute("color", colors);
+    geo.setAttribute(
+      "painted",
+      new T.BufferAttribute(
+        new Uint8Array(colors.count).fill(Number(color === paint)),
+        1,
+      ),
+    );
     parts.push(geo);
   }
   // Taper the cabin above the belt line. Nose along -Z.
@@ -131,6 +145,7 @@ function car(tall: boolean) {
       belt + 0.21,
       center - cab * 0.33,
     );
+    panel(alloy, 0.12, 0.1, half * 1.04, side * 3.1, 1.25, 0);
     panel(0xe6e2cd, 1.23, 0.52, 0.31, side * 2.05, belt - 0.98, -half + 0.04);
     panel(0x882620, 1.05, 0.65, 0.31, side * 2.17, belt - 0.69, half - 0.08);
     for (const end of [-1, 1]) {
@@ -164,12 +179,26 @@ export function parking() {
   ];
   const total = access.rows.reduce((n, row) => n + row.occupied.length, 0);
   const material = new T.MeshLambertMaterial({ vertexColors: true });
+  // Only the body takes the instance tint. Keep neutral glass, lamps and
+  // alloy wheels even on the darkest distant and offline cars.
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "attribute float painted;\n" +
+      shader.vertexShader.replace(
+        "#include <color_vertex>",
+        "vColor = vec4(color * mix(vec3(1.), instanceColor, painted), 1.);",
+      );
+  };
   const cars = [false, true].map((tall) => {
     const mesh = new T.InstancedMesh(car(tall), material, total);
     mesh.name = group.name + (tall ? "/suv" : "/sedan");
     mesh.count = 0;
     group.add(mesh);
-    return mesh;
+    return {
+      mesh,
+      stalls: [] as Stall[],
+      model: tall ? "parked-luxury-suv" : "parked-executive-sedan",
+    };
   });
   const dividers = new T.InstancedMesh(
     new T.PlaneGeometry(0.32, 18).rotateX(-Math.PI / 2),
@@ -182,6 +211,7 @@ export function parking() {
   const shadows: number[][] = [];
   let divider = 0;
   for (const {
+    id,
     firstFt: [x, y],
     angleDeg,
     spaces,
@@ -198,18 +228,19 @@ export function parking() {
     }
     for (const i of occupied) {
       const tall = random() < 0.45;
-      const mesh = cars[Number(tall)];
+      const { mesh, stalls } = cars[Number(tall)];
       const a = x + i * dx,
         b = y + i * dy;
       matrix
         .makeRotationY(angle + (random() < 0.5 ? Math.PI : 0))
         .setPosition(a, 0.02, -b);
       mesh.setMatrixAt(mesh.count, matrix);
-      mesh.setColorAt(
-        mesh.count++,
-        new T.Color(paints[Math.floor(random() * paints.length)]),
-      );
-      shadows.push([a, b, angle, tall ? 8.1 : 7.45, tall ? 5.8 : 4.65]);
+      const color = new T.Color(paints[Math.floor(random() * paints.length)]);
+      mesh.setColorAt(mesh.count++, color);
+      if (import.meta.env.MODE !== "procedural")
+        stalls.push({ id: id + "/" + i, matrix: matrix.clone(), color });
+      const { length, height } = dimensions[Number(tall)];
+      shadows.push([a, b, angle, length / 2, height]);
     }
   }
   function shade(ctx: CanvasRenderingContext2D, dx: number, dy: number) {
@@ -229,5 +260,5 @@ export function parking() {
       ctx.restore();
     }
   }
-  return { group, shade };
+  return { group, shade, cars };
 }

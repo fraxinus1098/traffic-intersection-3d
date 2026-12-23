@@ -25,9 +25,9 @@ const notes = [
   "Rocky Ridge (Pure Sky) by Greg Zaal and Jarod Guest, Poly Haven CC0. Compressed upper hemisphere for optional low sun and reflections. https://polyhaven.com/a/rocky_ridge_puresky",
   "Concrete Floor 01 by Rob Tuytel, filtered and packed for both frontage road crossings. https://polyhaven.com/a/concrete_floor_01",
   "Tree Small 02 by Rico Cilliers and Pine Tree 01 by Rob Tuytel and Rico Cilliers. Leaf and twig textures assembled into branch cards. https://polyhaven.com/a/tree_small_02 and https://polyhaven.com/a/pine_tree_01. All Poly Haven textures are omitted from the standalone HTML, GLB and KMZ.",
-  "Illustrative web traffic by vinish.dev, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ · Luxury SUV and Executive Sedan https://vinish.dev/free-3d-models/realistic-cars · Crew Cab Pickup https://vinish.dev/free-3d-models/pickups-and-suvs · Man with Backpack and Woman in Denim Jacket https://vinish.dev/free-3d-models/casual-people · Repacked and compressed, trim batched, materials and backpack modified, clips replaced with local motion. These assets are omitted from the standalone HTML, GLBs and KMZ.",
+  "Illustrative web traffic and parked cars by vinish.dev, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ · Luxury SUV and Executive Sedan https://vinish.dev/free-3d-models/realistic-cars · Crew Cab Pickup https://vinish.dev/free-3d-models/pickups-and-suvs · Man with Backpack and Woman in Denim Jacket https://vinish.dev/free-3d-models/casual-people · Repacked and compressed, trim batched, materials and backpack modified, clips replaced with local motion. Parked SUV and sedan simplified with vertex-colour trim and varied paint. These assets are omitted from the standalone HTML, GLBs and KMZ.",
   "Local procedural traffic, location map, night lighting and island walk. Motion and timing are illustrative. No field timing or illumination measurements.",
-  "Web traffic decoder · meshoptimizer\n" +
+  "Web traffic and parking decoder · meshoptimizer\n" +
     (await readFile("node_modules/meshoptimizer/LICENSE.md", "utf8")),
   "Building data © OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright",
   "Street photos by graharg on Mapillary, cropped and undistorted, CC BY-SA 4.0. https://creativecommons.org/licenses/by-sa/4.0/",

@@ -3,14 +3,15 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
-const urls = import.meta.glob<string>("../data/traffic/*.gltf", {
+const urls = import.meta.glob<string>("../data/{traffic,parking}/*.gltf", {
   query: "?url",
   import: "default",
   eager: true,
 });
 
 export async function fetchActor(id: string) {
-  const url = urls["../data/traffic/" + id + ".gltf"];
+  const folder = id.startsWith("parked-") ? "parking" : "traffic";
+  const url = urls["../data/" + folder + "/" + id + ".gltf"];
   if (!url) return;
   // The local glTFs embed all buffers and textures. Fetch in parallel, but
   // defer parsing until a nearby slot gets a turn. Share the decoded source.

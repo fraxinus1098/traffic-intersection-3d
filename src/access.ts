@@ -94,5 +94,5 @@ export function access() {
     group.add(median);
   }
   group.add(cars.group);
-  return { group, update, occlusion };
+  return { group, update, occlusion, parking: cars };
 }

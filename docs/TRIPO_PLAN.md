@@ -2,11 +2,11 @@
 
 **Handoff · 23 December 2026 · branch `tripo-environment-plan` · baseline `1c7aef1`**
 
-**Phase 0 is ready for review.** The local trial compares one parked SUV with the traffic pickup and one Tripo Free van. The published viewer remains unchanged. See the [experiment log](#experiment-log) for measurements. Construction staging is out of scope.
+**Phase 1 is complete in the local viewer.** The [rollout](#phase-1-rollout) covers 92 parked vehicles across all four lots. The [two-space pilot](#phase-1-results) explains the choice of static models. The public viewer remains unchanged. Construction staging is out of scope.
 
 ## Start the next session
 
-Review `visual-review/tripo/comparison.png` and open `visual-review/tripo/index.html` on the trial machine. The local page has a draggable comparison and full-resolution captures. These files are intentionally ignored. Wait for review before starting Phase 1 or submitting another generation.
+Start **Phase 2** with a procedural green pad-mounted transformer. Check Channel and the island walk against the existing street photos before deciding whether a generated utility prop would improve the view. Keep the Phase 0 van in local review. Check the account and distribution terms below before any further Tripo job.
 
 ## Free plan and first month's budget
 
@@ -42,7 +42,7 @@ Plan for **three distinct textured tests** at roughly 30 each, then at most two 
 
 | Phase | First action | Review and decision |
 | --- | --- | --- |
-| 1 · Parked vehicles | Start with one visible row and the existing fleet. See the [proposed pilot](#phase-1-pilot). | Compare Pole A, the southbound approach and curbside before expanding. |
+| 1 · Parked vehicles · complete | Adapted the existing sedan and SUV after a [two-space trial](#phase-1-pilot). | [All 92 cars](#phase-1-rollout) share two static models at close range. |
 | 2 · Roadside utilities | Use existing photos for context. Compare a green pad-mounted transformer with a procedural box and trim. Spend the second generation on a detailed hydrant if the box is already convincing. | Inspect Channel and the island walk. Keep illustrative props off ramps and pads, clear of signals and outside measurement, visibility and collision logic. |
 | 3 · Commercial surroundings | Spend the third generation on a weathered dumpster with ribbed lids near a visible service area. Consider rooftop HVAC only if visible from a reviewed camera. | Check Pole A, the approach and Aerial. Preserve generic storefronts and building footprints in `src/context.ts`. Skip details too small to see. |
 | 4 · Landscaping | Compare one shrub cluster against current foliage at NB walk before attempting a mature live oak. Reuse existing foliage textures where practical. | Preserve the 80 recorded crowns. Inspect hard edges, opaque leaf clumps, shadows, motion and frame times. Keep the existing planting if it reads better. |
@@ -51,6 +51,8 @@ Plan for **three distinct textured tests** at roughly 30 each, then at most two 
 Landscaping precedes animated traffic because a static planting trial has fewer dependencies. Defer long vehicles until route lengths and clearance are checked. Do not assume Free MCP can segment a vehicle into moving parts.
 
 ### Phase 1 pilot
+
+The following steps describe the original two-space test. The [rollout](#phase-1-rollout) supersedes its scope and distance limit.
 
 1. Start with the two occupied spaces in `nw-bend`. Compare the current row with the existing sedan and SUV in their respective spaces. Keep the centres, headings and paint fixed for the first comparison. The 5.718 m crew cab exceeds the 5.486 m bay length. Reserve it for a longer space. Keep the other 90 cars simple.
 2. Try the Phase 0 van once as a background alternative in the local comparison. Its roofline stands out at Pole A, but the painted glass, uneven door seams and tire patches show at the curb. Spend no further credits on vehicles in this pilot.
@@ -72,8 +74,12 @@ Record one row per attempt. Save prompts, settings and comparison images in the 
 | --- | --- | --- | --- | --- | --- | --- |
 | 23 Dec 2026 · Crew Cab Pickup | Local static instance, matching red paint, lamps off | 0 credits, 0 Tripo downloads | [vinish.dev, CC BY 4.0](../SOURCE_DATA.md#close-traffic-and-walkers) | 160,479 triangles, 2,577,663 B glTF | Detailed tires, glazing and interior at the curb. The truck bed remains visible at Pole A. | Keep for close views with enough room. Limit simultaneous instances. |
 | 23 Dec 2026 · White cargo van | Phase 0 prompt above, HD v2.5-20250123, 20,000 requested triangles, standard 2K, PBR off | 25 credits, 1 GLB download | Free, local trial | 19,934 triangles, 1,317,328 B GLB including one 1,108,427 B JPEG at 2048 × 2048 | Distinct roofline at Pole A. Wavy door seams, painted windshield glare and pale tire patches up close. | Keep for background review only. Reject for close views and animation. No second attempt. |
+| 23 Dec 2026 · Full SUV and sedan | Static local instances, original bay colours, lamps off, sequential shader warm-up | 0 credits, 0 downloads | [vinish.dev, CC BY 4.0](../SOURCE_DATA.md#close-traffic-and-walkers) | 294,971 triangles, 4,695,596 B glTF | Clear glazing, rims and trim. First pass missed frames in all three runs. | Try lighter geometry and materials. |
+| 23 Dec 2026 · First simplification | Vertex-colour trim, fewer textures, meshoptimizer target ratio 0.22 and error limit 0.006 | 0 credits, 0 downloads | Same CC BY 4.0 originals | 78,690 triangles, 1,356,450 B glTF | Smooth motion. A visible gap opens in the lower rear door of the sedan. | Reject. Preserve panel borders. |
+| 23 Dec 2026 · Refined static pair | Lock paint and glazing borders, ratio 0.50 and error 0.0003 there, 0.22 and 0.0009 elsewhere | 0 credits, 0 downloads | Same CC BY 4.0 originals | 157,780 triangles, 1,912,841 B glTF | Intact doors and stable wheel contact. The longest first-pass interval was 18.0 ms. | Recommend for local review in spaces 0 and 3 only. |
+| 23 Dec 2026 · Background alternative | Phase 0 van in space 0, full sedan in 3 | 0 credits, 0 downloads | Local Free van and CC BY 4.0 sedan | 157,746 triangles, 3,510,229 B combined | Taller roof at Pole A and on the approach. | Keep the van out of the viewer. |
 
-Studio showed 200 credits before generation and 175 afterward, as reported by the account holder. The generation took 92.7 s and the export 26.4 s. Seven more identical generations would fit by credits alone at the observed rate. The four remaining attempts in the original five-attempt budget would leave 75 credits at that rate. No upgrade is needed for that trial budget.
+For the Phase 0 van, Studio showed 200 credits before generation and 175 afterward, as reported by the account holder. The generation took 92.7 s and the export 26.4 s. Seven more identical generations would fit by credits alone at the observed rate. The four remaining attempts in the original five-attempt budget would leave 75 credits at that rate. No upgrade is needed for that trial budget.
 
 ### Placement and inspection
 
@@ -86,7 +92,7 @@ Both candidates use the original centre and heading, with the lowest tire point 
 
 ### Desktop comparison
 
-The local production-mode harness used Proposed in dry daylight at 1480 × 860, device scale 1, with labels and traffic off. Pole A is 58.1 m from the space. Crosswalk faces away from this lot and serves as a control. The local review also includes both sides, front, rear, two oblique views and overhead. The harness, settings, original GLB and captures stay under `visual-review/tripo/`. Normal parking has no new loader dependency or transfer cost.
+The local production-mode harness used Proposed in dry daylight at 1480 × 860, device scale 1, with labels and traffic off. Pole A is 58.1 m from the space. Crosswalk faces away from this lot and serves as a control. The local review also includes both sides, front, rear, two oblique views and overhead. The harness, settings, original GLB and captures stay under `visual-review/tripo/`. This first trial ran separately from the viewer.
 
 One sample per vehicle on an Intel Core i7-9700K, NVIDIA GeForce GTX 1060 6 GB, Chrome 159.0.8154.113 with ANGLE Direct3D 11. Transfer includes the local page, model and supporting code. Draw counts and scene triangles include the extra contact plane for each candidate. The harness changes how the decoder is bundled, so compare within this table only.
 
@@ -98,4 +104,54 @@ One sample per vehicle on an Intel Core i7-9700K, NVIDIA GeForce GTX 1060 6 GB, 
 
 First and repeat measure from a settled street view through the next animation frame after drawing. The SUV is already present. Each first swap includes fetch and preparation. Each repeat reuses the decoded asset. Frame intervals cover 120 subsequent fixed-camera redraws. They exclude the first-use pause.
 
-The pickup took 151.8 ms to prepare and 496.2 ms to submit its first draw. The same draw took 3.7 ms on repeat. Before using it in the viewer, test the existing asynchronous shader warm-up with a visible procedural fallback. The van took 75.4 ms to prepare and 21.6 ms to submit. No change to production loading was made.
+The pickup took 151.8 ms to prepare and 496.2 ms to submit its first draw. The same draw took 3.7 ms on repeat. Before using it in the viewer, test the existing asynchronous shader warm-up with a visible procedural fallback. The van took 75.4 ms to prepare and 21.6 ms to submit. Phase 0 made no change to production loading.
+
+### Phase 1 results
+
+**Two-space pilot.** The review machine retains the original and candidate views in `visual-review/tripo/phase1/index.html`.
+
+The refined pair preserves the silhouettes, glazing and wheel detail visible at Pole A while cutting the full pair's additional transfer by 59%. The curb view shows simpler tire and seat surfaces. The original models remain visible while each replacement loads and compiles. The cars switch individually, so the row can briefly show two levels of detail. No other row, traffic route, plan record or release asset changed.
+
+Both cars point 298° counterclockwise from plan east. The local harness reuses the original transforms and colours, centres the bumper extents, seats the tires on the court and adds soft contact shadows. Clearances use the divider centre lines. The lot margin is the shortest distance from the vehicle's bounding rectangle to the modeled lot edge.
+
+| Space | Centre in plan ft | Paint | Length × width × height (m) | Each side / end (m) | Lot margin (m) |
+| --- | --- | --- | --- | --- | --- |
+| `nw-bend` 0 · SUV | −362, 68 | `#903a31` | 4.965 × 2.354 × 1.848 | 0.271 / 0.261 | 1.087 |
+| `nw-bend` 3 · sedan | −336.836, 81.380 | `#d5d4d3` | 5.009 × 2.165 × 1.498 | 0.365 / 0.239 | 0.521 |
+
+The approximate right-of-way line on sheets 38 and 40 crosses the illustrative space 3. The stalls do not establish legal parking or a surveyed boundary. Both vehicles clear the modeled ramps, drives and neighbouring spaces. The local checks tested every replacement vertex against the bay, all eight fleet wheel bottoms against the surface, and the van's four low points. A forced sedan 404 kept the original sedan and the detailed SUV. The count stayed at 92 across layouts, Aerial and return, with no second model request.
+
+**Desktop measurements.** The instrumented production build ran at 1480 × 860, scale 1, in Chrome 159.0.8154.113 on an i7-9700K and GeForce GTX 1060 6 GB with ANGLE Direct3D 11. Each pass started at settled Pole A in dry daylight, Proposed, labels and traffic off. The trial requested models only for a street camera within 68 m with the row in view. Total transfer includes the local page, decoder and supporting modules. Scene counts include contact planes. Compare within this trial.
+
+| Row | Total transfer (B) | Scene triangles | Calls | First frame / both cars ready / repeat (ms) | First-pass p50 / p95 / max (ms) | Repeat max (ms) |
+| --- | ---: | ---: | ---: | --- | --- | ---: |
+| Original | 6,412,741 | 780,755 | 79 | 16.5 / 16.5 / 16.7 | 16.7 / 16.8 / 16.8 | 16.8 |
+| Full pair | 11,132,495 | 1,073,502 | 165 | 16.9 / 502.2 / 16.4 | 16.7 / 16.8 / 50.1 | 17.7 |
+| First simplification | 7,793,349 | 857,221 | 125 | 18.0 / 185.5 / 16.6 | 16.7 / 16.8 / 16.9 | 16.8 |
+| Refined pair | 8,349,740 | 936,311 | 125 | 16.7 / 219.5 / 16.5 | 16.7 / 16.8 / 18.0 | 16.9 |
+| Van and full sedan | 9,947,596 | 936,277 | 123 | 19.2 / 392.1 / 16.7 | 16.7 / 16.8 / 33.3 | 16.8 |
+
+Each fleet pair had three fresh pages and three repeats. Original and van had one each. Times are medians except maxima, which report the worst sample. First frame measures to the next animation callback with the originals still available. Ready measures through the callback after both replacements draw, including fetch, decode and shader preparation. Repeat turns the loaded row back on. Frame intervals include first use and 120 moving redraws over a 5 m excursion and return. Browser or driver caches can persist between pages. The refined row took 219–337 ms to finish appearing on this desktop.
+
+The normal southbound tour faces away from the lot. The separate 73-frame comparison follows the final 16 m toward the stop looking west. The review includes Existing, Proposed, Compare, low sun, night, both sides of the row, overhead, the forward stop and Crosswalk. The refined and original forward stop and Crosswalk captures differ by at most one level per RGB channel in the scene. A stepped tour restored the loaded pair at the final Pole A shot. A fresh tour requested each parked model once and showed both at Pole A after dark. Timing measurements cover one desktop. A second machine would provide a useful cross-check.
+
+### Phase 1 rollout
+
+The four lots now share two [static adaptations](../SOURCE_DATA.md#commercial-surroundings) of the existing vinish.dev cars. All 49 sedans and 43 SUVs retain their centres, headings and paint. The two self-contained files total 1,912,851 bytes after updating embedded change notes. Phase 1 used no Tripo credits or downloads. Moving vehicles retain their separate rigs. No access, signal or plan records changed.
+
+[Parking detail](../src/parkingDetail.ts) selects cars in the street camera's field of view within 90 m, up from 68 m in the pilot to cover more of each row. The viewer prepares one model at a time. Each part is drawn once for all nearby cars of its type. Generated bodies have updated proportions, trim and untinted glazing. They remain visible at a distance, overhead, offline, while loading and if a model fails. The switch can be visible. Review [matched poses](../VISUAL_PLAN.md#parked-vehicles--december-23-2026) or open `visual-review/parking-fleet/index.html` on the review machine.
+
+**Desktop comparison.** These are matched production builds on the same desktop and Chrome configuration as the pilot, with traffic and labels off. Bytes include the page and all requested resources. The web build's index and asset directory grew from 21,133,407 to 23,050,702 bytes. Overview and Aerial requested neither model.
+
+| View | Detailed cars | Transfer before → after (B) | Scene triangles before → after | Calls before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Overview | 0 | 739,987 → 740,804 | 678,944 → 681,152 | 117 → 117 |
+| Pole A | 8 | 6,377,951 → 8,316,801 | 780,755 → 1,398,711 | 79 → 125 |
+| Northwest curb | 9 | 6,377,951 → 8,316,801 | 492,542 → 1,189,823 | 40 → 86 |
+| Southwest entrance | 32 | 6,377,951 → 8,316,801 | 451,887 → 2,945,365 | 36 → 82 |
+
+After loading, 120 redraws at each of the three street positions measured 16.7 ms median and 16.8 ms at the 95th percentile. The busiest view used the same 46 extra draw calls as Pole A. Triangle count still increases with each visible car.
+
+**First approach.** Three fresh pages per build switched from a settled Channel view to Pole A, panned for 120 frames and repeated the move. Browser and driver caches may persist across pages. The median time to the next animation callback went from 21.5 to 22.5 ms on first use and from 14.6 to 14.0 ms on repeat. The first frame with both detailed types took 215–435 ms from the click, with generated cars visible during loading. One first pass had two longer frame intervals of 33.4 and 33.2 ms before both models were ready. The other two first passes, all repeats and the original runs stayed at or below 16.8 ms during the pan. These measurements cover one desktop GPU.
+
+**Checks.** The browser tests inspected every detailed car for bay fit, heading, colour and ground contact across the four lots. A separate footprint check found no overlaps between cars, buildings or lot edges. Delaying and breaking the sedan download preserved all 49 generated sedans. A fresh cinematic tour requested each model once and finished with both visible at Pole A after dark. A saved PNG credited both adaptations. The standalone export opened without network access.

@@ -129,7 +129,14 @@ The [USDA 2022 aerial](#inputs) provided the visual guide for all four private l
 
 The [frontages](src/context.ts) reuse the eight selected rings and their existing edge indices from the 18 ODbL footprints credited above. The roof heights still come from the USGS summary. The registered USDA NAIP image guided the general distribution of distant roof silhouettes. The two credited street photos show parked vehicles, low storefronts and planting along the corridor. No business names, pixels, door measurements or vehicle locations were taken from them.
 
-[Parked vehicles](src/parking.ts) reuse this project's [procedural body shape](src/coachwork.ts) with simpler wheel arches. They require no traffic downloads. The additional trees use existing local foliage, including the generated horizon cutout. No new image assets or building records are required. See [commercial surroundings assumptions](ASSUMPTIONS.md#commercial-surroundings).
+[Generated parking](src/parking.ts) uses this project's [procedural body shape](src/coachwork.ts) with simpler wheel arches, separate body paint and trim. These cars remain available offline and while detailed models load. The additional trees use existing local foliage, including the generated horizon cutout. No new image assets or building records are required. See [commercial surroundings assumptions](ASSUMPTIONS.md#commercial-surroundings).
+
+[Nearby parked cars](src/parkedModel.ts) adapt the **Luxury SUV** and **Executive Sedan** by vinish.dev under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [originals, dimensions and hashes](#close-traffic-and-walkers). With those two original GLBs in `visual-review/actors/`, run `node scripts/prepare-traffic.mjs --parking`. The [parking pass](scripts/parked-mesh.mjs) bakes trim colours, reduces triangles with meshoptimizer and protects paint and window borders. The viewer centres each car over its original stall, adjusts glass and paint, and adds a generated contact shadow. Both files embed their source credits. No Tripo assets are distributed.
+
+| Static adaptation in [data/parking/](data/parking/) | Bytes | Triangles per car |
+| --- | ---: | ---: |
+| `parked-executive-sedan.gltf` | 922,783 | 77,319 |
+| `parked-luxury-suv.gltf` | 990,068 | 80,461 |
 
 ## Bridge daylight volume
 
@@ -163,4 +170,4 @@ The optional demo uses original, unbranded models by **vinish.dev** under [CC BY
 
 Vehicle dimensions are length, mirror-inclusive width and overall height. The [preparation script](scripts/prepare-traffic.mjs) pins the five original SHA-256 hashes. To regenerate, save the linked GLBs under their original names in the ignored `visual-review/actors/` directory. Run `npm ci` and `node scripts/prepare-traffic.mjs`. glTF Transform batches plain trim by finish with vertex colours, removes animation clips, rounds positions to a common 1/8192 m grid, quantizes attributes and compresses the geometry with meshoptimizer. Each file embeds its textures, geometry and credit. The web viewer bundles Three.js's local meshopt decoder in the lazy traffic module.
 
-[Runtime changes](ASSUMPTIONS.md#traffic-detail) include vehicle centring, wheel motion, glazing, paint, seat and lamp changes, hair roughness, a rebuilt backpack and new joint motion. The web viewer requests models by proximity only during the optional example. [Actor loading](src/trafficDetail.ts) relies on each local glTF being self-contained so decoding can wait for a turn in the [preparation queue](src/trafficModels.ts). Saved PNGs identify the active models. The standalone HTML, static GLBs and KMZ exclude these assets and decoder. Exported credits include the changes, author, licence and sources.
+[Runtime changes](ASSUMPTIONS.md#traffic-detail) include vehicle centring, wheel motion, glazing, paint, seat and lamp changes, hair roughness, a rebuilt backpack and new joint motion. The optional example requests moving models by proximity. Street views can request the two static parking adaptations independently. [Actor loading](src/trafficDetail.ts) relies on each local glTF being self-contained so decoding can wait for a turn in the [preparation queue](src/trafficModels.ts). Saved PNGs identify the active models. The standalone HTML, static GLBs and KMZ exclude these assets and decoder. Exported credits include the changes, author, licence and sources.

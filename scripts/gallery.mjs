@@ -79,6 +79,19 @@ try {
         has(sky) ? sky : null,
       );
     }
+    // These street presets see both body styles. Capture the compiled
+    // replacements even when the first model arrives after network idle.
+    if (["Pole A", "WB stop", "Crosswalk", "NB walk"].includes(view)) {
+      await page.waitForFunction(
+        (ids) =>
+          ids.every(
+            (id) =>
+              window.siteScene?.getObjectByName("illustrative/parking/" + id)
+                ?.visible,
+          ),
+        ["parked-luxury-suv", "parked-executive-sedan"].filter(has),
+      );
+    }
     await page.addStyleTag({ content: ".legend { display: none }" });
     if (name === "cinematic") {
       await page.getByRole("button", { name: "▷ Tour" }).click();

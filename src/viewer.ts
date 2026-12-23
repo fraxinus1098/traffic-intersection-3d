@@ -1,3 +1,4 @@
+import { parkingDetail } from "./parkingDetail";
 import { crossing } from "./crossing";
 import { cameraMove, type Shot } from "./cinematic";
 import * as T from "three";
@@ -77,6 +78,17 @@ export function createViewer(
   const ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 1300);
   const perspective = new T.PerspectiveCamera(45, 1, 0.05, 1000);
   let camera: T.OrthographicCamera | T.PerspectiveCamera = perspective;
+  const parked =
+    import.meta.env.MODE === "procedural"
+      ? undefined
+      : parkingDetail(
+          site.lots.parking,
+          async (group) => {
+            lights.reflect(group);
+            await renderer.compileAsync(group, perspective, scene);
+          },
+          draw,
+        );
   const controls = new OrbitControls<
     T.OrthographicCamera | T.PerspectiveCamera
   >(camera, renderer.domElement);
@@ -203,6 +215,7 @@ export function createViewer(
     const street = camera === perspective && !photo;
     if (street) detailPack?.load();
     lights.focus(street ? camera.position.x : undefined);
+    parked?.focus(street ? perspective : undefined);
     detailPack?.focus(
       street,
       camera.position,
@@ -723,6 +736,7 @@ export function createViewer(
     cancelAnimationFrame(animation);
     overlay.dispose();
     simulation?.dispose();
+    parked?.dispose();
     observer.disconnect();
     controls.dispose();
     // The mask borrows the bridge meshes' geometries.
@@ -828,7 +842,12 @@ export function createViewer(
         photo,
         caption,
         detailPack?.credits(),
-        simulation?.group.visible ? simulation.credits() : [],
+        [
+          ...new Set([
+            ...(parked?.credits() ?? []),
+            ...(simulation?.group.visible ? simulation.credits() : []),
+          ]),
+        ],
       );
     },
     show,
