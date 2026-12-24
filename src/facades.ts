@@ -12,6 +12,42 @@ type Panel = (
   offset?: number,
 ) => void;
 
+// Cap the existing flat canopy. The section runs out from the wall in feet,
+// then extrudes along the fascia. Keep the soffit and supports in place.
+export function standingSeamCap(
+  width: number,
+  run: number,
+  finish: string,
+  add: (geo: T.BufferGeometry, color: T.Color) => void,
+) {
+  const rise = 2.7;
+  const lip = 0.32;
+  const section = new T.Shape();
+  section.moveTo(0, 0);
+  section.lineTo(run, 0);
+  section.lineTo(run, lip);
+  section.lineTo(0, lip + rise);
+  const metal = new T.Color(finish);
+  add(
+    new T.ExtrudeGeometry(section, { depth: width, bevelEnabled: false })
+      .rotateY(Math.PI / 2)
+      .translate(-width / 2, 0, 0),
+    metal,
+  );
+  const seam = metal.clone().multiplyScalar(0.48);
+  // Roughly 2 ft between seams. Straddle the ends to cover the side edges.
+  const count = Math.max(1, Math.round(width / 2));
+  for (let i = 0; i <= count; i++) {
+    const x = width * (i / count - 0.5);
+    add(
+      new T.BoxGeometry(0.15, 0.22, Math.hypot(run, rise))
+        .rotateX(-Math.atan2(rise, run))
+        .translate(x, lip + rise / 2 + 0.06, -run / 2),
+      seam,
+    );
+  }
+}
+
 // Break the long tilt-up walls into panel runs, service bays and high vents.
 export function serviceWall(
   face: Panel,

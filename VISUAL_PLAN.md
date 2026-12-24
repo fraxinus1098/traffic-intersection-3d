@@ -69,6 +69,12 @@ For close inspection append `?view=Crosswalk&labels=off&pose=` and a pose below 
 
 See the [plan references](SOURCE_DATA.md#roadside-utilities) and [placement assumptions](ASSUMPTIONS.md#roadside-detail).
 
+## Commercial surroundings · December 23, 2026
+
+[Environmental Phase 3](docs/TRIPO_PLAN.md#phase-3-commercial-surroundings) adds a sloping metal cap to the southwest café canopy. From [Crosswalk](docs/images/walk.jpg) look right of the far pedestrian signal. The seams should run down toward the windows, with the doorway clear below. Check Existing, Proposed and Compare, then low sun and night. At [Channel](docs/images/channel.jpg) only the left end of the canopy enters the frame.
+
+Follow the southbound approach at 5–10 s, the layout change at 13 s and the west crossing at 16–21 s. The canopy should stay behind the poles and signals. For an end view use `?view=Crosswalk&labels=off&pose=-47,1.62,37,-62,2.4,49,1`. Check that the seams meet the metal edge without flicker. The [design assumptions](ASSUMPTIONS.md#commercial-surroundings) apply to both layouts. Matched desktop captures are in `visual-review/commercial/` on the review machine.
+
 ## Desktop review
 
 Follow the [developer setup](README.md#for-developers) and [choose checks by change](README.md#choosing-checks). Keep visual review on desktop. For a local material or vehicle trial, compare the affected views. Run `npm run test:parking` when parking behavior changes. Use `npm run export` after packaging changes.

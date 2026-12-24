@@ -374,6 +374,24 @@ test("Aerial keeps the bridge, parking and drives visible in both layouts", asyn
   await expect.poll(visible).toBe(false);
 });
 
+// Pole A and WB stop both see cars of each type. A model can be in the
+// scene but still hidden while its shaders compile.
+async function waitForParkedCars(page: Page) {
+  await page.waitForFunction(
+    (ids) =>
+      ids.every(
+        (id) =>
+          window.frame.scene.getObjectByName(
+            "illustrative/parking/parked-" + id,
+          )?.visible,
+      ),
+    ["executive-sedan", "luxury-suv"].filter((id) =>
+      existsSync("data/parking/parked-" + id + ".gltf"),
+    ),
+    { timeout: 60000 },
+  );
+}
+
 test("parked detail keeps all 92 bays, paint, headings and tires across the four lots", async ({
   page,
 }) => {
@@ -430,17 +448,7 @@ test("parked detail keeps all 92 bays, paint, headings and tires across the four
   }, access);
   expect(Object.keys(original)).toHaveLength(92);
   await button("Pole A").click();
-  await page.waitForFunction(
-    () =>
-      ["executive-sedan", "luxury-suv"].every(
-        (id) =>
-          window.frame.scene.getObjectByName(
-            "illustrative/parking/parked-" + id,
-          )?.visible,
-      ),
-    undefined,
-    { timeout: 60000 },
-  );
+  await waitForParkedCars(page);
   const seen = new Set<string>();
   // Survey from above each lot with the perspective camera. Switching
   // conditions runs the normal culling and repacking code at each pose.
@@ -2244,6 +2252,9 @@ test("presentation reflections are isolated across Compare and reset in daylight
     lamp: false,
     lightmap: false,
   });
+  // Each parking model triggers a redraw of both halves. Let those finish
+  // before counting the two reflection passes caused by a divider drag.
+  await waitForParkedCars(page);
   // Read fixed road patches on opposite sides of both divider positions.
   // Each half must match its own untouched pixels after a divider drag.
   await page.evaluate(() => {

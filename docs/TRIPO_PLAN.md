@@ -1,10 +1,27 @@
 # SH 249 environmental realism plan
 
-**Handoff · 23 December 2026 · branch `tripo-environment-plan` · baseline `1c7aef1`**
+**Handoff · 23 December 2026 · branch `tripo-environment-plan` · Phase 3 starting point `1a55920` · original baseline `1c7aef1`**
 
-**[Phase 2 · Roadside utilities](#phase-2-roadside-utilities) is complete locally.** The street model now includes nine labeled power poles, two of them with transformers. It replaces the [green cabinet trial](#phase-2-green-cabinet-trial). No Tripo credits or downloads were needed. The public viewer remains unchanged. Construction staging is out of scope.
+**[Phase 3 · Commercial surroundings](#phase-3-commercial-surroundings) is complete locally.** The southwest café canopy now has a standing-seam metal cap. The [Phase 2 utilities](#phase-2-roadside-utilities) remain in place. Neither phase used Tripo credits or downloads. The public viewer remains unchanged. Construction staging is out of scope.
 
-**Next up is Phase 3.** Check which service areas are visible from Pole A and the approaches before choosing a commercial prop.
+## Start here for Phase 4 · Landscaping
+
+Start at [NB walk](images/northbound.jpg) with one shrub cluster on the right bank. Use the current viewer with the Phase 3 canopy as the baseline. No Tripo job is needed for the first comparison.
+
+1. Capture the existing planting at normal viewing distance in dry daylight with labels and traffic off. Follow the [desktop review guide](../VISUAL_PLAN.md#desktop-review) and save matched views in `visual-review/landscaping/`.
+2. Try one cluster using the [local foliage textures](../SOURCE_DATA.md#roadside-foliage). Preserve all 80 recorded tree crowns, walking routes, driveways and signal visibility.
+3. Compare leaf edges, gaps between branches, shadows and frame times from the same camera and in motion. Keep the original if the change is hard to see or looks worse. Consider a mature live oak only after reviewing the shrub trial.
+4. Record the decision in the [experiment log](#experiment-log). Follow the [integration checks](#integration-and-review-for-each-accepted-phase) for accepted changes. Recheck the [budget and distribution terms](#free-plan-and-first-months-budget) before any Tripo generation.
+
+## Phase 3 work plan · Commercial surroundings
+
+**First decision.** Which commercial detail would improve a view people already use? Start with a local visibility check at commit `1a55920`. Save matched captures in `visual-review/commercial/`. No Tripo job is needed for this step.
+
+1. Capture [Pole A](images/proposed.jpg), [Channel](images/channel.jpg), [Crosswalk](images/walk.jpg) and [WB stop](images/driver.jpg) in daylight with labels and traffic off. Check the moving approaches in the tour. Use [Aerial](images/aerial.jpg) and the [four lot poses](../VISUAL_PLAN.md#parked-vehicles--december-23-2026) to identify the building, check access and diagnose occlusion.
+2. Record the best candidate's OSM ID from [buildings.json](../data/buildings.json), camera pose, approximate size on screen and what hides it. The [eight detailed shells](../ASSUMPTIONS.md#commercial-surroundings) already have recessed entries, service doors, vents and masonry bands. Inspect [context.ts](../src/context.ts), [facades.ts](../src/facades.ts) and [storefronts.ts](../src/storefronts.ts) before adding detail.
+3. Try one simple procedural mock-up. If a service wall and paved area are visible together, try a generic dumpster with ribbed lids. If storefronts dominate, refine one visible entrance or canopy instead. Consider rooftop HVAC only where a roof is clearly visible. Skip the prop if the improvement disappears at normal viewing distance or in motion.
+4. Check placement against [lot access](../data/access.json), all 92 parked vehicles and the Phase 2 utilities. Preserve building footprints, collision outlines, entrances, drive aisles and signal visibility in both layouts. Keep branding generic. Document inferred details separately from reference data.
+5. Compare the same views and follow the [integration checks](#integration-and-review-for-each-accepted-phase) before expanding. Consider Tripo only if a visible shape or finish warrants a generated model. Recheck the [budget and distribution terms](#free-plan-and-first-months-budget) before generating. Record the decision even if the current scenery wins.
 
 ## Phase 2 work plan
 
@@ -49,8 +66,8 @@ Plan for **three distinct textured tests** at roughly 30 each, then at most two 
 | --- | --- | --- |
 | 1 · Parked vehicles · complete | Adapted the existing sedan and SUV after a [two-space trial](#phase-1-pilot). | [All 92 cars](#phase-1-rollout) share two static models at close range. |
 | 2 · Roadside utilities · complete | Registered PP and PP/T symbols and traced the runs at both junctions. | Keep the [procedural hardware](#phase-2-roadside-utilities). Revisit hydrants only with a location reference. |
-| 3 · Commercial surroundings | Test a weathered dumpster with ribbed lids if a service area is visible. Consider rooftop HVAC only if visible from a reviewed camera. | Check Pole A, the approach and Aerial. Preserve generic storefronts and building footprints in `src/context.ts`. Skip details too small to see. |
-| 4 · Landscaping | Compare one shrub cluster against current foliage at NB walk before attempting a mature live oak. Reuse existing foliage textures where practical. | Preserve the 80 recorded crowns. Inspect hard edges, opaque leaf clumps, shadows, motion and frame times. Keep the existing planting if it reads better. |
+| 3 · Commercial surroundings · complete | [Compared the street views](#phase-3-work-plan--commercial-surroundings) and tried one canopy treatment. | Keep the [southwest café cap](#phase-3-commercial-surroundings). Leave the other seven detailed shells alone. |
+| 4 · Landscaping | [Compare one shrub cluster](#start-here-for-phase-4--landscaping) against current foliage at NB walk before attempting a mature live oak. Reuse existing foliage textures where practical. | Preserve the 80 recorded crowns. Inspect hard edges, opaque leaf clumps, shadows, motion and frame times. Keep the existing planting if it reads better. |
 | 5 · Traffic and pedestrians | Choose a rigged vehicle with separate wheels and lamps. The Phase 0 van has a single fixed mesh. Later candidates include a box truck, cyclist or additional walker. | Check wheel rotation, lamp states, route clearance, pedestrian foot contact, the driver camera, first draw and Stop restoration. Keep the illustrative cycle unchanged. |
 
 Landscaping precedes animated traffic because a static planting trial has fewer dependencies. Defer long vehicles until route lengths and clearance are checked. Do not assume Free MCP can segment a vehicle into moving parts.
@@ -85,6 +102,7 @@ Record one row per attempt. Save prompts, settings and comparison images in the 
 | 23 Dec 2026 · Background alternative | Phase 0 van in space 0, full sedan in 3 | 0 credits, 0 downloads | Local Free van and CC BY 4.0 sedan | 157,746 triangles, 3,510,229 B combined | Taller roof at Pole A and on the approach. | Keep the van out of the viewer. |
 | 23 Dec 2026 · Pad-mounted transformer | Procedural boxes, vertex colours, one shared mesh | 0 credits, 0 downloads | Original project geometry | 384 triangles, 568 B additional Channel transfer | Tested three positions on the southwest verge. | Retire the trial. The drawings show pole-mounted transformers. |
 | 23 Dec 2026 · Power poles and services | Shared mesh and line segments, trim on existing anchors | 0 credits, 0 downloads | Original project geometry | 13,200 pole hardware triangles, 1,485 B additional Channel transfer over the trial | Checked both junctions, the island walk and the tour. | Keep. Document inferred supports and heights. |
+| 23 Dec 2026 · Southwest café canopy | Sloped cap with raised seams in the shared shell mesh | 0 credits, 0 downloads | Original geometry on the [credited footprint](../SOURCE_DATA.md#commercial-surroundings) | 396 triangles, 213 B additional Crosswalk transfer | Visible on the southbound approach and from the west crossing. | Keep this one canopy. No generated model needed. |
 
 For the Phase 0 van, Studio showed 200 credits before generation and 175 afterward, as reported by the account holder. The generation took 92.7 s and the export 26.4 s. Seven more identical generations would fit by credits alone at the observed rate. The four remaining attempts in the original five-attempt budget would leave 75 credits at that rate. No upgrade is needed for that trial budget.
 
@@ -198,3 +216,22 @@ The trial transformer shares the street backdrop with the utility poles. Both ph
 Three fresh pages per build measured navigation through first scene submission. The transformer is present on the first street draw. Browser and driver caches can persist. The spread in startup times makes small differences inconclusive. Repeat is the median time from a settled redraw to the next animation callback. Frame intervals cover 120 fixed-camera redraws per page, with the worst maximum reported.
 
 The web build grew from 23,050,702 to 23,051,754 bytes and the offline HTML from 5,682,354 to 5,683,409 bytes. No extra resource requests were needed. Overview retained 681,152 triangles and 117 calls.
+
+### Phase 3 commercial surroundings
+
+**Keep one canopy.** At `1a55920`, the southwest café (OSM `254607807`, edge 0) faced both the southbound approach and [Crosswalk](images/walk.jpg). The [sloping cap](../src/facades.ts) breaks up the flat brown band above the windows. The seam pattern stays visible in daylight as the camera moves and recedes at night. The storefronts at Pole A and WB stop face the viewer, but the southwest service door and paving are clearest from the custom lot view. Parked cars and the controls obscure much of that area from the road. No dumpster, rooftop unit or Tripo generation was warranted.
+
+**Visibility.** At 1480 × 860, the [Crosswalk preset](../data/cameras.json) has eye (−71.2714, 1.5362, −11.1161) m and direction (0.4268, −0.0349, 0.9037). The front wall projects to about 279 × 71 px. The cap covers about 283 × 15 px before occlusion. A signpost and timber pole interrupt narrow strips. [Channel](images/channel.jpg) shows about 132 px at the right edge. The cap grows from 224 to 286 px wide on the southbound approach from 5 to 10 s and reaches 300 px at 20 s on the crossing. The pedestrian signal passes in front during the approach. The two layouts keep the same storefront at the 13 s cut.
+
+**Placement.** The [illustrative cap](../ASSUMPTIONS.md#commercial-surroundings) spans 10.06–13.23 ft above grade within the original coping outline. The projected mesh lies 12.2 ft inside the [southwest lot](../data/access.json) at its nearest point. Of 92 occupied bays, the closest is `sw-corner` space 4, 40.2 ft away. Of 24 supports, the nearest is `sb-south` at 43.4 ft. The closest projected wire segment is 30.9 ft away. These are model distances in plan feet. Comparing the shell buffers with the baseline found every original vertex, pane and canopy frame unchanged. No ground geometry, collision outline, access, utility or signal record changed.
+
+**Matched desktop review.** Open `visual-review/commercial/index.html` locally or use the [review poses](../VISUAL_PLAN.md#commercial-surroundings--december-23-2026). Production builds ran at scale 1 on an i7-9700K and GTX 1060 6 GB, Chrome 159.0.8154.113 with ANGLE Direct3D 11. Both used Proposed, dry daylight, labels and traffic off.
+
+The review includes 50 matched pairs across the presets, four lot poses, lighting, island walk and cinematic tour. At Pole A and WB stop the captures differed by at most one level per RGB channel. At Crosswalk, the canopy strip in Compare matched the corresponding Existing and Proposed pixels at 35% and 65%, excluding 24 px on either side of the divider.
+
+| Crosswalk | Transfer (B) | Scene triangles | Calls | First draw range (ms) | Repeat (ms) | Frame p50 / p95 / max (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original | 8,318,854 | 1,127,617 | 142 | 1,599–3,621 | 13.6 | 16.7 / 16.8 / 16.9 |
+| Standing-seam cap | 8,319,067 | 1,128,013 | 142 | 1,641–3,596 | 13.2 | 16.7 / 16.8 / 17.0 |
+
+Three fresh pages per build measured navigation through first scene submission, including the canopy. Repeat is the median time from a settled redraw to the next animation callback. Each page sampled 120 fixed-camera intervals with both parking models loaded. The table reports median percentiles and the worst maximum. The startup ranges overlap. The web build grew from 23,055,220 to 23,055,721 bytes and offline HTML from 5,685,930 to 5,686,431 bytes. Both reuse the existing shell material.

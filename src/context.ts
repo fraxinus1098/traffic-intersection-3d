@@ -1,4 +1,4 @@
-import { portal, serviceWall } from "./facades";
+import { portal, serviceWall, standingSeamCap } from "./facades";
 import { utilities } from "./utilities";
 import blocks from "../data/buildings.json";
 import * as T from "three";
@@ -51,7 +51,13 @@ const frontages = new Map([
   ],
   [
     254607807,
-    { style: "cafe", entries: [0], wall: "#a66f55", trim: "#803d2a" },
+    {
+      style: "cafe",
+      entries: [0],
+      wall: "#a66f55",
+      trim: "#803d2a",
+      awning: "#507675",
+    },
   ],
   [
     254607812,
@@ -143,6 +149,14 @@ function buildings() {
       wall.push(new T.Vector2(x, y));
       const length = Math.hypot(a - x, b - y);
       if (length === 0) continue;
+      const place = (geo: T.BufferGeometry, s: number, z: number) =>
+        geo
+          .rotateY(Math.atan2(b - y, a - x))
+          .translate(
+            x + ((a - x) * s) / length,
+            z,
+            -y - ((b - y) * s) / length,
+          );
       const panel = (
         s: number,
         z: number,
@@ -151,14 +165,11 @@ function buildings() {
         depth: number,
         offset = 0,
       ) =>
-        new T.BoxGeometry(w, height, depth)
-          .translate(0, 0, offset)
-          .rotateY(Math.atan2(b - y, a - x))
-          .translate(
-            x + ((a - x) * s) / length,
-            z,
-            -y - ((b - y) * s) / length,
-          );
+        place(
+          new T.BoxGeometry(w, height, depth).translate(0, 0, offset),
+          s,
+          z,
+        );
       if (facade) {
         // Advance the original pane sequence so other blocks keep their colours.
         if (length >= 14)
@@ -298,8 +309,14 @@ function buildings() {
           const center =
             (hall && bays > 5) || office ? 2 + step * (door + 0.5) : mid;
           const depth = shop ? 4.8 : 3.7;
+          const eave = depth * 0.95;
+          const coping = lintel + 1.56;
+          if (facade.awning)
+            standingSeamCap(w, eave, facade.awning, (geo, color) =>
+              add(place(geo, center, coping), color, 1, 0.73),
+            );
           // Contrasting coping and runners under the projecting edge.
-          face(center, lintel + 0.67, w, 0.19, 0.31, stone, 1.2, -depth * 0.95);
+          face(center, lintel + 0.67, w, 0.19, 0.31, stone, 1.2, -eave);
           if (cafe || shop) {
             for (let p = 2; p < w - 1; p += 3.5)
               face(
@@ -329,7 +346,7 @@ function buildings() {
           face(center, lintel + 0.95, w, 1.14, depth, accent, 1, -depth * 0.45);
           face(
             center,
-            lintel + 1.56,
+            coping,
             w + 0.15,
             0.13,
             depth + 0.25,
