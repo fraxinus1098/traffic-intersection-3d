@@ -75,6 +75,12 @@ See the [plan references](SOURCE_DATA.md#roadside-utilities) and [placement assu
 
 Follow the southbound approach at 5–10 s, the layout change at 13 s and the west crossing at 16–21 s. The canopy should stay behind the poles and signals. For an end view use `?view=Crosswalk&labels=off&pose=-47,1.62,37,-62,2.4,49,1`. Check that the seams meet the metal edge without flicker. The [design assumptions](ASSUMPTIONS.md#commercial-surroundings) apply to both layouts. Matched desktop captures are in `visual-review/commercial/` on the review machine.
 
+## Landscaping · December 23, 2026
+
+For the [environmental Phase 4 trial](docs/TRIPO_PLAN.md#phase-4-landscaping), open [NB walk](docs/images/northbound.jpg) in dry daylight with labels and traffic off. Look just left of the grey sign on the right bank. Follow the seven shrubs for 5 m toward the crossing. The gaps and stepped outline should hold as the sign moves toward the right edge. Check Existing, Proposed and Compare, then low sun and night. At NB stop check the signals in both layouts.
+
+For the branch edges use `?view=NB+walk&labels=off&pose=68,1.7,42,62,1,47,1`. Change the eye to `68,9,42` for the shadows. The [street tests](tests/preview.spec.ts) check the full shrub radii against shared turf, atlas reuse and fallback. Matched desktop captures are in `visual-review/landscaping/` on the review machine.
+
 ## Desktop review
 
 Follow the [developer setup](README.md#for-developers) and [choose checks by change](README.md#choosing-checks). Keep visual review on desktop. For a local material or vehicle trial, compare the affected views. Run `npm run test:parking` when parking behavior changes. Use `npm run export` after packaging changes.

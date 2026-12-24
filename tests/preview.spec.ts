@@ -1624,7 +1624,7 @@ test("street utilities follow the shared power-pole symbols and spans", async ({
   }
 });
 
-test("street banks share normals and blade clusters stay on shared turf", async ({
+test("street banks share normals and shrubs and blades stay on shared turf", async ({
   page,
 }) => {
   test.skip(
@@ -1672,6 +1672,20 @@ test("street banks share normals and blade clusters stay on shared turf", async 
         for (const [x, y] of ring.slice(1)) ctx.lineTo(x, y);
         ctx.closePath();
       }
+    const shrubs = scene.getObjectByName(
+      "illustrative/trees/bank/crowns/broadleaf",
+    ) as InstancedMesh;
+    const matrix = shrubs.matrix.clone();
+    for (let i = 0; i < shrubs.count; i++) {
+      shrubs.getMatrixAt(i, matrix);
+      const e = matrix.elements;
+      const x = e[12] / 0.3048,
+        y = -e[14] / 0.3048;
+      // The unit crown includes the card corners. Allow another 1% for wind.
+      ctx.lineWidth = (2.02 * Math.hypot(e[0], e[2])) / 0.3048;
+      if (!ctx.isPointInPath(x, y, "evenodd") || ctx.isPointInStroke(x, y))
+        throw Error("Bank shrub outside shared grass at " + [x, y]);
+    }
     let total = 0,
       visible = 0;
     scene.traverse((obj) => {
@@ -1698,8 +1712,9 @@ test("street banks share normals and blade clusters stay on shared turf", async 
         total++;
       }
     });
-    return { joins, total, visible };
+    return { joins, total, visible, shrubs: shrubs.count };
   }, curbs.grass);
+  expect(result.shrubs).toBe(7);
   expect(result.joins).toBeGreaterThanOrEqual(16);
   expect(result.total).toBeGreaterThan(7200);
   expect(result.visible).toBeGreaterThan(0);
@@ -1747,6 +1762,9 @@ test("both approaches share one branch atlas and tolerate a missing pack", async
         east: !!scene.getObjectByName(
           "illustrative/trees/east/crowns/broadleaf",
         ),
+        bank: !!scene.getObjectByName(
+          "illustrative/trees/bank/crowns/broadleaf",
+        ),
         reflections: (
           (scene.getObjectByName("shared/buildings/glass") as Mesh)
             .material as import("three").Material
@@ -1764,6 +1782,7 @@ test("both approaches share one branch atlas and tolerate a missing pack", async
     parked: true,
     skyline: true,
     east: true,
+    bank: true,
     reflections: true,
     edges: true,
   };
@@ -1837,6 +1856,7 @@ test("both approaches share one branch atlas and tolerate a missing pack", async
     parked: true,
     skyline: false,
     east: false,
+    bank: false,
     reflections: false,
     edges: false,
   });

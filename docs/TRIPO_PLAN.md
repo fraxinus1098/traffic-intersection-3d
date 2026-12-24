@@ -1,17 +1,16 @@
 # SH 249 environmental realism plan
 
-**Handoff · 23 December 2026 · branch `tripo-environment-plan` · Phase 3 starting point `1a55920` · original baseline `1c7aef1`**
+**Handoff · 23 December 2026 · branch `tripo-environment-plan` · Phase 4 starting point `aaeb950` · original baseline `1c7aef1`**
 
-**[Phase 3 · Commercial surroundings](#phase-3-commercial-surroundings) is complete locally.** The southwest café canopy now has a standing-seam metal cap. The [Phase 2 utilities](#phase-2-roadside-utilities) remain in place. Neither phase used Tripo credits or downloads. The public viewer remains unchanged. Construction staging is out of scope.
+**[Phase 4 · Landscaping](#phase-4-landscaping) is complete locally.** The approved cluster of seven shrubs at [NB walk](images/northbound.jpg) preserves all 80 recorded crowns. The optional live oak trial is deferred. Phases 2–4 used no Tripo credits or downloads. The public viewer remains unchanged. Construction staging is out of scope.
 
-## Start here for Phase 4 · Landscaping
+## Start here for Phase 5 · Traffic and pedestrians
 
-Start at [NB walk](images/northbound.jpg) with one shrub cluster on the right bank. Use the current viewer with the Phase 3 canopy as the baseline. No Tripo job is needed for the first comparison.
+Use the approved Phase 4 viewer as the baseline. Start with the [local traffic models](../SOURCE_DATA.md#close-traffic-and-walkers) and the [desktop review guide](../VISUAL_PLAN.md#desktop-review).
 
-1. Capture the existing planting at normal viewing distance in dry daylight with labels and traffic off. Follow the [desktop review guide](../VISUAL_PLAN.md#desktop-review) and save matched views in `visual-review/landscaping/`.
-2. Try one cluster using the [local foliage textures](../SOURCE_DATA.md#roadside-foliage). Preserve all 80 recorded tree crowns, walking routes, driveways and signal visibility.
-3. Compare leaf edges, gaps between branches, shadows and frame times from the same camera and in motion. Keep the original if the change is hard to see or looks worse. Consider a mature live oak only after reviewing the shrub trial.
-4. Record the decision in the [experiment log](#experiment-log). Follow the [integration checks](#integration-and-review-for-each-accepted-phase) for accepted changes. Recheck the [budget and distribution terms](#free-plan-and-first-months-budget) before any Tripo generation.
+1. Capture the traffic demo at WB stop and Crosswalk. Check the [routes and 52-second cycle](../data/demo.json) before choosing a vehicle with separate wheels and lamps. The Phase 0 van has a single fixed mesh.
+2. Compare one candidate in motion. Check wheel rotation, lamp states, route clearance, pedestrian foot contact, the driver camera, first draw and restoration on Stop. Preserve the illustrative cycle.
+3. Record the decision in the [experiment log](#experiment-log) and follow the [integration checks](#integration-and-review-for-each-accepted-phase). Recheck the [budget and distribution terms](#free-plan-and-first-months-budget) before any Tripo generation.
 
 ## Phase 3 work plan · Commercial surroundings
 
@@ -67,8 +66,8 @@ Plan for **three distinct textured tests** at roughly 30 each, then at most two 
 | 1 · Parked vehicles · complete | Adapted the existing sedan and SUV after a [two-space trial](#phase-1-pilot). | [All 92 cars](#phase-1-rollout) share two static models at close range. |
 | 2 · Roadside utilities · complete | Registered PP and PP/T symbols and traced the runs at both junctions. | Keep the [procedural hardware](#phase-2-roadside-utilities). Revisit hydrants only with a location reference. |
 | 3 · Commercial surroundings · complete | [Compared the street views](#phase-3-work-plan--commercial-surroundings) and tried one canopy treatment. | Keep the [southwest café cap](#phase-3-commercial-surroundings). Leave the other seven detailed shells alone. |
-| 4 · Landscaping | [Compare one shrub cluster](#start-here-for-phase-4--landscaping) against current foliage at NB walk before attempting a mature live oak. Reuse existing foliage textures where practical. | Preserve the 80 recorded crowns. Inspect hard edges, opaque leaf clumps, shadows, motion and frame times. Keep the existing planting if it reads better. |
-| 5 · Traffic and pedestrians | Choose a rigged vehicle with separate wheels and lamps. The Phase 0 van has a single fixed mesh. Later candidates include a box truck, cyclist or additional walker. | Check wheel rotation, lamp states, route clearance, pedestrian foot contact, the driver camera, first draw and Stop restoration. Keep the illustrative cycle unchanged. |
+| 4 · Landscaping · complete | [Compared one shrub cluster](#phase-4-landscaping) with the original right bank at NB walk. | Keep the finer branches at this bed only. Defer the optional live oak. |
+| [5 · Traffic and pedestrians](#start-here-for-phase-5--traffic-and-pedestrians) | Choose a rigged vehicle with separate wheels and lamps. The Phase 0 van has a single fixed mesh. Later candidates include a box truck, cyclist or additional walker. | Check wheel rotation, lamp states, route clearance, pedestrian foot contact, the driver camera, first draw and Stop restoration. Keep the illustrative cycle unchanged. |
 
 Landscaping precedes animated traffic because a static planting trial has fewer dependencies. Defer long vehicles until route lengths and clearance are checked. Do not assume Free MCP can segment a vehicle into moving parts.
 
@@ -103,6 +102,9 @@ Record one row per attempt. Save prompts, settings and comparison images in the 
 | 23 Dec 2026 · Pad-mounted transformer | Procedural boxes, vertex colours, one shared mesh | 0 credits, 0 downloads | Original project geometry | 384 triangles, 568 B additional Channel transfer | Tested three positions on the southwest verge. | Retire the trial. The drawings show pole-mounted transformers. |
 | 23 Dec 2026 · Power poles and services | Shared mesh and line segments, trim on existing anchors | 0 credits, 0 downloads | Original project geometry | 13,200 pole hardware triangles, 1,485 B additional Channel transfer over the trial | Checked both junctions, the island walk and the tour. | Keep. Document inferred supports and heights. |
 | 23 Dec 2026 · Southwest café canopy | Sloped cap with raised seams in the shared shell mesh | 0 credits, 0 downloads | Original geometry on the [credited footprint](../SOURCE_DATA.md#commercial-surroundings) | 396 triangles, 213 B additional Crosswalk transfer | Visible on the southbound approach and from the west crossing. | Keep this one canopy. No generated model needed. |
+| 23 Dec 2026 · Bank shrubs, distant form | Seven instances in the east stand, 84 sprays each | 0 credits, 0 downloads | [Local CC0 foliage](../SOURCE_DATA.md#roadside-foliage) | +1,568 triangles, +128 B at NB walk | Visible silhouette, broad flat layers and exposed stems up close. | Reject this form for the bed. |
+| 23 Dec 2026 · Bank shrubs, close form | Same centres and dimensions, 350 sprays each, shade from exposed height | 0 credits, 0 downloads | Same CC0 foliage | +8,428 triangles, +151 B at NB walk | Finer edges, but neighbouring shrubs merge into a dark strip. | Narrow the crowns to open gaps. |
+| 23 Dec 2026 · Bank shrubs, final spacing | Same centres and close form, smaller radii and varied heights | 0 credits, 0 downloads | Same CC0 foliage | +8,428 triangles, +152 B at NB walk | Broken outline remains visible during a 5 m approach. | Keep this cluster only. |
 
 For the Phase 0 van, Studio showed 200 credits before generation and 175 afterward, as reported by the account holder. The generation took 92.7 s and the export 26.4 s. Seven more identical generations would fit by credits alone at the observed rate. The four remaining attempts in the original five-attempt budget would leave 75 credits at that rate. No upgrade is needed for that trial budget.
 
@@ -235,3 +237,18 @@ The review includes 50 matched pairs across the presets, four lot poses, lightin
 | Standing-seam cap | 8,319,067 | 1,128,013 | 142 | 1,641–3,596 | 13.2 | 16.7 / 16.8 / 17.0 |
 
 Three fresh pages per build measured navigation through first scene submission, including the canopy. Repeat is the median time from a settled redraw to the next animation callback. Each page sampled 120 fixed-camera intervals with both parking models loaded. The table reports median percentiles and the worst maximum. The startup ranges overlap. The web build grew from 23,055,220 to 23,055,721 bytes and offline HTML from 5,685,930 to 5,686,431 bytes. Both reuse the existing shell material.
+
+### Phase 4 landscaping
+
+**Keep one bed.** From [NB walk](images/northbound.jpg), the original grass extended uninterrupted to the road. The [seven shrubs](../src/foliage.ts) break up the foot of the slope just left of the grey sign. The first trial showed broad, flat sprays from the side. The finer broadleaf mesh softened the edges. Reducing the radii opened small gaps and kept the tallest shrub distinct. The group and its shade occupy about 158 × 27 px in dry daylight. The stepped outline holds through 13 views over 5 m. Low sun picks out the tips and night leaves a faint silhouette. The flat leaf cards are still visible up close.
+
+**Placement.** The [illustrative bed](../ASSUMPTIONS.md#roadside-detail) runs from (194, −147) to (215, −173) plan ft. Including 1% extra radius for wind, the nearest edges are 0.6 ft from the modeled slope, 20.0 ft inside shared turf, 90.4 ft from a ramp and 128.3 ft from [lot access](../data/access.json). The nearest demo walking segment is 165 ft away. These are horizontal model distances. All original tree instance transforms and colours matched the baseline, including the 59 broadleaf and 21 pine crowns from the USGS records.
+
+**Desktop review.** Open `visual-review/landscaping/index.html` on the review machine or use the [review poses](../VISUAL_PLAN.md#landscaping--december-23-2026). The planting area matched pixel for pixel in Existing, Proposed and Compare at NB walk. The NB stop captures differed from the baseline by at most one level per RGB channel in either layout. The seven tour samples showed no visible change.
+
+| NB walk | Transfer (B) | Triangles | Calls | First scene / street detail ranges (ms) | Repeat (ms) | Fixed p50 / p95 / max (ms) | Moving p50 / p95 / max (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Phase 3 | 8,319,067 | 1,084,112 | 120 | 1,604–3,387 / 2,323–6,353 | 13.2 | 16.7 / 16.8 / 17.7 | 16.7 / 16.8 / 16.9 |
+| Final bed | 8,319,219 | 1,092,540 | 122 | 1,611–3,332 / 2,351–6,520 | 14.1 | 16.7 / 16.8 / 16.8 | 16.7 / 16.8 / 17.0 |
+
+Production builds ran on an i7-9700K and GTX 1060 6 GB, Chrome 159.0.8154.113 with ANGLE Direct3D 11. Three fresh pages per build used Proposed at 1480 × 860, scale 1, dry daylight, labels and traffic off. Times start at navigation and end at the first scene submission and first draw with street detail respectively. Browser and driver caches may persist. Each page sampled 120 fixed intervals and 120 moving intervals over 5 m out and back with parking loaded. Repeat measures a settled redraw through the next animation callback. The table gives median repeat and percentiles with worst maxima. The startup ranges overlap. The web build grew from 23,055,721 to 23,056,038 bytes. Both builds use the same local atlas. The standalone viewer stayed at 5,686,431 bytes and opened with networking disabled.

@@ -127,6 +127,8 @@ Save both originals under their linked names in the ignored `visual-review/tree-
 
 The [bank finish](src/embankments.ts) uses the existing generated grass map, the low edges of the modeled banks and the shared grass rings in `data/curbs.json` from sheets 38–41. The [blade clusters](src/verge.ts) use the same rings. Their placement, soil colours, mowing pattern and the shading through the branch atlas are [illustrative](ASSUMPTIONS.md#roadside-detail). No new image or elevation inputs are required.
 
+The [northbound shrub bed](src/foliage.ts) reuses the Tree Small 02 half of the atlas. The shared turf outlines provide a clearance check for the [illustrative planting](ASSUMPTIONS.md#roadside-detail). The seven shrubs are separate from the 80 USGS crown records.
+
 During the traffic demo, [leaf motion](src/foliage.ts) uses the existing atlas coordinates and the cycle in `data/demo.json`. See [traffic assumptions](ASSUMPTIONS.md#traffic-detail). The atlas loads on first street use. Both layouts and subsequent Overview views share it. The original generated trees remain available without the atlas. The standalone HTML includes the shared parking. The atlas, extra planting, wheel stops and lot lighting remain exclusive to web street views. The GLBs and KMZ omit parking and planting. Saved PNGs with the new trees credit both artists. A locally generated 1024 × 128 strip of sky, tree silhouettes and ground colours supplies a moving reflection in the glass. It uses no additional image source. The eight detailed storefronts keep the ODbL footprints and USGS heights. See [placement and shading assumptions](ASSUMPTIONS.md#roadside-detail).
 
 ## Commercial surroundings

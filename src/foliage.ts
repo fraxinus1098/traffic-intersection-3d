@@ -176,12 +176,25 @@ function westGroves() {
   return trees;
 }
 
+// Stagger low broadleaf shrubs on level turf at the foot of the southeast
+// bank. Centres, form heights and radii are illustrative plan feet.
+const bankShrubs: Tree[] = [
+  { x: 194, y: -147, h: 4.6, r: 3.4 },
+  { x: 197, y: -152, h: 6.2, r: 4.6 },
+  { x: 202, y: -154, h: 4.5, r: 3.1 },
+  { x: 203, y: -160, h: 8.8, r: 5.8 },
+  { x: 207, y: -165, h: 7.1, r: 4.9 },
+  { x: 211, y: -164, h: 4.2, r: 3.2 },
+  { x: 215, y: -173, h: 5.6, r: 3.7 },
+];
+
 // Street-only layers behind the two northbound corners. The nearby
 // groups stay on shared turf. The stands beyond the drawing avoid the
 // approaches, the bridge banks and the recorded building envelopes.
 const planted = corridors.filter(
   (r) => r.id.endsWith("-nb") || r.id === "east",
 );
+
 function eastGroves() {
   const trees: Tree[] = [
     { x: 214, y: 124, h: 25, r: 10 },
@@ -328,19 +341,21 @@ export function foliage(
     ...beds.filter((t) => t.x > 0),
     ...frontage,
   ].filter((t) => !inLot(t.x, t.y));
+  const sink = 0.23; // Bury the lower trunk of short illustrative forms.
+  const closeForms = [form(false, false), form(true, false)];
   const distantForms = [form(false, true), form(true, true)];
   // Keep opposite stands in separate batches for frustum culling.
-  for (const [prefix, group] of [
-    ["shared/trees/", survey.trees],
-    ["illustrative/trees/west/", west],
-    ["illustrative/trees/east/", east],
+  for (const [prefix, group, forms] of [
+    ["shared/trees/", survey.trees, closeForms],
+    ["illustrative/trees/west/", west, distantForms],
+    ["illustrative/trees/east/", east, distantForms],
+    ["illustrative/trees/bank/", bankShrubs, closeForms],
   ] as const)
     for (const pine of [false, true]) {
-      const distant = group !== survey.trees;
+      const illustrative = group !== survey.trees;
       const trees = group.filter((t) => t.h / t.r > 2.85 === pine);
-      const { crown, trunkMesh } = distant
-        ? distantForms[Number(pine)]
-        : form(pine, false);
+      if (!trees.length) continue;
+      const { crown, trunkMesh } = forms[Number(pine)];
       const crowns = new T.InstancedMesh(crown, leaves, trees.length);
       const trunks = new T.InstancedMesh(trunkMesh, bark, trees.length);
       const kind = pine ? "pine" : "broadleaf";
@@ -350,7 +365,7 @@ export function foliage(
       for (const [i, { x, y, r, h }] of trees.entries()) {
         obj.position.set(
           x * ft,
-          distant && h < 18 ? -h * 0.23 * ft : 0,
+          illustrative && h < 18 ? -h * sink * ft : 0,
           -y * ft,
         );
         obj.scale.set(r * ft, h * ft, r * ft);
@@ -363,7 +378,12 @@ export function foliage(
           : new T.Color(0.67, 0.65, 0.55);
         crowns.setColorAt(i, tint.multiplyScalar(0.76 + random() * 0.62));
       }
-      (distant ? street : measured).add(crowns, trunks);
+      (illustrative ? street : measured).add(crowns, trunks);
     }
-  return [...survey.trees, ...west, ...east];
+  // Project the bed's shade using only the height above the turf.
+  const bedShade = bankShrubs.map((t) => ({
+    ...t,
+    h: t.h * (1 - sink) - 0.51,
+  }));
+  return [...survey.trees, ...west, ...east, ...bedShade];
 }
