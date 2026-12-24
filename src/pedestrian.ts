@@ -1,9 +1,41 @@
 import * as T from "three";
+import routes from "../data/demo.json" with { type: "json" };
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 // Local +Z follows the crossing. The west path skirts the saved eye.
 export function crossingOffset(index: number, distanceM: number) {
-  return index === 0 ? 0.78 * (1 - T.MathUtils.smoothstep(distanceM, 3, 9)) : 0;
+  const { startRightM, endRightM } = routes.walkers[index];
+  return T.MathUtils.lerp(
+    startRightM,
+    endRightM,
+    T.MathUtils.smoothstep(distanceM, 3, 9),
+  );
+}
+
+// Integrate a one-second ramp at each end of the remaining walk interval.
+// All three finish on the median or curb before the hand returns.
+export function crossingProgress(
+  time: number,
+  length: number,
+  delaySeconds: number,
+) {
+  const duration = 17 - delaySeconds;
+  const t = T.MathUtils.clamp(time - 32 - delaySeconds, 0, duration);
+  const remaining = duration - t;
+  const travel =
+    t < 1
+      ? (t * t) / 2
+      : remaining < 1
+        ? duration - 1 - remaining ** 2 / 2
+        : t - 0.5;
+  return {
+    distance: length * (travel / (duration - 1)),
+    weight: Math.min(t, remaining, 1),
+  };
+}
+
+export function stepLength(index: number, length: number) {
+  return length / Math.round(length / routes.walkers[index].stepM);
 }
 
 export function footstep(
@@ -24,7 +56,7 @@ export function footstep(
     Math.min(length, (k + 1.5) * step),
   );
   const landing = T.MathUtils.lerp(from, to, t);
-  const lift = Math.sin(t * Math.PI) * 0.121;
+  const lift = Math.sin(t * Math.PI) * 0.082;
   const z = landing - distance;
   const lateral =
     crossingOffset(index, distance) - crossingOffset(index, landing);
@@ -38,7 +70,7 @@ export function pedestrian(index: number, shade: T.Material) {
   const fabric = (color: number) =>
     new T.MeshStandardMaterial({ color, roughness: 0.85 });
   const skin = fabric(index ? 0x985d39 : 0xc38761);
-  const shirt = fabric(index ? 0x359797 : 0xe79538);
+  const shirt = fabric([0x347576, 0x355376, 0xc76731][index]);
   const trousers = fabric(0x304055),
     dark = fabric(0x19202d),
     sole = fabric(0xaaa99d);
@@ -112,22 +144,26 @@ export function pedestrian(index: number, shade: T.Material) {
   add(torso, hair, oval(0.102, 0.105, 0.111), 0, 0.701, 0.004).rotation.x =
     0.23;
   if (index) add(torso, hair, oval(0.067, 0.064, 0.061), 0, 0.741, -0.078);
-  add(torso, dark, box(0.278, 0.386, 0.152, 0.063), 0, 0.24, -0.152);
-  add(torso, trousers, box(0.238, 0.147, 0.056, 0.023), 0, 0.168, -0.229);
-  add(torso, sole, box(0.084, 0.018, 0.009, 0.004), 0, 0.192, -0.258);
+  if (index === 0) {
+    add(torso, dark, box(0.278, 0.386, 0.152, 0.063), 0, 0.24, -0.152);
+    add(torso, trousers, box(0.238, 0.147, 0.056, 0.023), 0, 0.168, -0.229);
+    add(torso, sole, box(0.084, 0.018, 0.009, 0.004), 0, 0.192, -0.258);
+  }
   const legs = [-1, 1].map((side, i) => {
     add(torso, skin, oval(0.017, 0.028, 0.02), side * 0.088, 0.65, 0.013);
     add(torso, dark, oval(0.01, 0.006, 0.006), side * 0.037, 0.668, 0.127);
-    // Wide straps follow the collar, then fold down behind the shoulder.
-    const strap = new T.CatmullRomCurve3([
-      new T.Vector3(0.134 * side, 0.18, 0.048),
-      new T.Vector3(0.135 * side, 0.365, 0.109),
-      new T.Vector3(0.126 * side, 0.49, 0.063),
-      new T.Vector3(0.122 * side, 0.52, -0.008),
-      new T.Vector3(0.113 * side, 0.482, -0.096),
-      new T.Vector3(0.095 * side, 0.36, -0.14),
-    ]);
-    add(torso, dark, new T.TubeGeometry(strap, 18, 0.021, 8), 0, 0);
+    if (index === 0) {
+      // Wide straps follow the collar, then fold down behind the shoulder.
+      const strap = new T.CatmullRomCurve3([
+        new T.Vector3(0.134 * side, 0.18, 0.048),
+        new T.Vector3(0.135 * side, 0.365, 0.109),
+        new T.Vector3(0.126 * side, 0.49, 0.063),
+        new T.Vector3(0.122 * side, 0.52, -0.008),
+        new T.Vector3(0.113 * side, 0.482, -0.096),
+        new T.Vector3(0.095 * side, 0.36, -0.14),
+      ]);
+      add(torso, dark, new T.TubeGeometry(strap, 18, 0.021, 8), 0, 0);
+    }
     const arm = new T.Group();
     arm.position.set(side * 0.203, 0.408, 0);
     arm.rotation.z = side * 0.087;
@@ -231,21 +267,21 @@ export function pedestrian(index: number, shade: T.Material) {
       shoe.rotation.x = lift * 3.2 * (1 - 2 * t);
       contact.position.set(shoe.position.x, 0.017, shoe.position.z);
       contact.scale.set(0.28 + lift, 1, 0.49 + lift);
-      arm.rotation.x = side * swing * 0.37;
-      elbow.rotation.x = -0.29 - side * swing * 0.12;
+      arm.rotation.x = side * swing * 0.27 + 0.1;
+      elbow.rotation.x = -0.32 + side * swing * 0.12;
     };
   });
   return {
     body,
     stride(distance: number, length: number, weight: number) {
-      const step = length / Math.round(length / 0.594);
+      const step = stepLength(index, length);
       const phase = (Math.PI * distance) / step;
       const hip = 0.939 - weight * 0.037 * Math.sin(phase) ** 2;
       const swing = weight * Math.sin(phase);
       torso.position.y = hip;
       torso.rotation.set(
         0.058 * weight,
-        -0.095 * swing,
+        0.075 * swing,
         0.023 * weight * Math.cos(phase),
       );
       for (const move of legs) move(distance, length, step, hip, swing);

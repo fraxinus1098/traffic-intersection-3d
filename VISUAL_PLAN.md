@@ -81,6 +81,16 @@ For the [environmental Phase 4 trial](docs/TRIPO_PLAN.md#phase-4-landscaping), o
 
 For the branch edges use `?view=NB+walk&labels=off&pose=68,1.7,42,62,1,47,1`. Change the eye to `68,9,42` for the shadows. The [street tests](tests/preview.spec.ts) check the full shrub radii against shared turf, atlas reuse and fallback. Matched desktop captures are in `visual-review/landscaping/` on the review machine.
 
+## Traffic and pedestrians · December 23, 2026
+
+For [environmental Phase 5](docs/TRIPO_PLAN.md#phase-5-traffic-and-pedestrians), start **Tools → Traffic demo** from [WB stop](docs/images/driver.jpg) with Compare at 35%. The demo switches to Proposed. At 2–4 s the nearer red SUV pulls away with a grey roof box. The southbound SUV should have bare rails. At night check the rear running lights as the SUV pulls away. Use **Stop demo** to verify the camera and divider return.
+
+At [Crosswalk](docs/images/walk.jpg) check the two bars below the box at 5–6 s. The view through the side window should show an empty seat. Keep all vehicle cabins unoccupied. Check the moving shadow, wheels and the [walking phase](docs/images/traffic.jpg) at 32–49 s. Repeat in low sun and night. The box appears with the nearby detailed vehicle. The generated version stays available if the SUV fails to load.
+
+At **Pedestrian** (Crosswalk), watch the backpack walker start at 32 s. The walker in the rust hooded jacket starts on the left at 33.25 s. They pass either side of the camera. At 38–43 s check the arm swing, shoe contacts, backpack and hood. Both stop on the far side by 49 s. The loop resets at 52 s. Repeat at **East crossing** (NB walk) to check that the east walker still wears blue and crosses alone. The web version adds clothing and hand detail as each nearby model loads. The offline version uses simpler shapes.
+
+See the [vehicle assumptions](ASSUMPTIONS.md#traffic-detail). Run `npm test -- tests/motion.spec.ts` for wheel and shoe contact, walker spacing, independent poses and lamps, then `npm test -- --grep "roof box|traffic loads|traffic leaves"` for placement, camera clearance, fallback and Stop.
+
 ## Desktop review
 
 Follow the [developer setup](README.md#for-developers) and [choose checks by change](README.md#choosing-checks). Keep visual review on desktop. For a local material or vehicle trial, compare the affected views. Run `npm run test:parking` when parking behavior changes. Use `npm run export` after packaging changes.

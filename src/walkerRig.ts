@@ -1,9 +1,19 @@
 import * as T from "three";
-import { footstep } from "./pedestrian";
+import { clone } from "three/addons/utils/SkeletonUtils.js";
+import { dressWalker } from "./walkerDetail";
+import { footstep, stepLength } from "./pedestrian";
 
 // Both source rigs face +Z and have unrotated rest joints. Work in the
 // walker's local metres so an eye-level turn never enters the leg solve.
-export function riggedWalker(body: T.Group, index: number, shade: T.Material) {
+export function riggedWalker(
+  source: T.Group,
+  index: number,
+  shade: T.Material,
+) {
+  // Two people use the same jacket asset. Clone the entire bone hierarchy
+  // before fitting clothes or applying a pose, keeping geometry shared.
+  const body = clone(source) as T.Group;
+  dressWalker(body, index);
   const bone = (name: string) => body.getObjectByName(name)!;
   const pelvis = bone("Hips"),
     chest = bone("Chest"),
@@ -70,24 +80,28 @@ export function riggedWalker(body: T.Group, index: number, shade: T.Material) {
       foot.quaternion.copy(shin.quaternion).invert();
       foot.rotateX(lift * 3.1 * (1 - 2 * t));
       shin.quaternion.premultiply(inverse.copy(thigh.quaternion).invert());
-      arm.rotation.set(side * swing * 0.34 + 0.09, 0, -side * 0.57);
-      elbow.rotation.x = -0.32 - side * swing * 0.11;
+      arm.rotation.set(side * swing * 0.26 + 0.105, 0, -side * 0.61);
+      elbow.rotation.x = -0.36 + side * swing * 0.12;
     };
   });
   return {
     body,
     stride(distance: number, length: number, weight: number) {
-      const step = length / Math.round(length / 0.594);
+      const step = stepLength(index, length);
       const phase = (Math.PI * distance) / step;
       const swing = weight * Math.sin(phase);
       pelvis.position.x = weight * 0.028 * Math.cos(phase);
       pelvis.position.y = restHeight - 0.008 - 0.057 * Math.sin(phase) ** 2;
       chest.rotation.set(
         0.035 * weight,
-        -0.105 * swing,
+        0.08 * swing,
         0.022 * weight * Math.cos(phase),
       );
-      head.rotation.set(-0.024 * weight, 0.07 * swing, 0);
+      head.rotation.set(
+        -0.024 * weight,
+        -0.06 * swing,
+        -0.012 * weight * Math.cos(phase),
+      );
       for (const move of legs) move(distance, length, step, swing);
     },
   };

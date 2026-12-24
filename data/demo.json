@@ -42,6 +42,11 @@
       ]
     }
   ],
+  "walkers": [
+    { "path": 0, "delaySeconds": 0, "startRightM": 0.68, "endRightM": 0.40, "stepM": 0.57 },
+    { "path": 1, "delaySeconds": 0, "startRightM": 0, "endRightM": 0, "stepM": 0.57 },
+    { "path": 0, "delaySeconds": 1.25, "startRightM": -0.62, "endRightM": -0.41, "stepM": 0.55 }
+  ],
   "walksFt": [
     [
       [-237, 43],

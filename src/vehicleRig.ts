@@ -1,4 +1,5 @@
 import * as T from "three";
+import { suvDetail } from "./suvDetail";
 
 export function detailedCar(
   source: T.Group,
@@ -9,6 +10,7 @@ export function detailedCar(
     z?: number,
     light?: boolean,
   ) => T.Mesh,
+  roofBox = false,
 ) {
   const body = source.clone();
   // Source nose is +Z. Recenter the bumper extents on the route station.
@@ -40,6 +42,7 @@ export function detailedCar(
       lamp = o.material = o.material.clone();
     }
   });
+  if (roofBox) body.add(suvDetail());
   patch(body, 3.26, length * 1.4);
   patch(body, 2.28, length * 1.1);
   patch(body, 4.6, 9, box.max.z + 3.3, true);

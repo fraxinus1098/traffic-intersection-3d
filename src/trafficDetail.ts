@@ -1,4 +1,4 @@
-import { backpack } from "./backpack";
+import { prepareWalkerSkin } from "./walkerDetail";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -57,7 +57,7 @@ async function decodeActor(id: string, data: string) {
     if (m.name.startsWith("Hair")) m.roughness = 0.83;
     if (m.name.startsWith("Seat")) m.color.multiplyScalar(0.35);
   });
-  if (id === "man-with-backpack") backpack(scene);
+  if (scene.getObjectByName("Hips")) prepareWalkerSkin(scene);
   return scene;
 }
 

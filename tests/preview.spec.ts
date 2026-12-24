@@ -2170,9 +2170,12 @@ test("traffic loads nearby types once and keeps the procedural car on a failed d
   test.setTimeout(180000);
   await openPoleA(page);
   test.skip(
-    !["man-with-backpack", "crew-cab-pickup", "executive-sedan"].every((id) =>
-      existsSync("data/traffic/" + id + ".gltf"),
-    ),
+    ![
+      "man-with-backpack",
+      "woman-in-denim-jacket",
+      "crew-cab-pickup",
+      "executive-sedan",
+    ].every((id) => existsSync("data/traffic/" + id + ".gltf")),
     "Optional traffic pack absent",
   );
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -2186,6 +2189,10 @@ test("traffic loads nearby types once and keeps the procedural car on a failed d
         .some((r) => r.name.endsWith(".gltf") && !r.name.includes("/parked-")),
     ),
   ).toBe(false);
+  let jacketRequests = 0;
+  page.on("request", (request) => {
+    if (request.url().includes("/woman-in-denim-jacket")) jacketRequests++;
+  });
   let failed = 0;
   await page.route("**/executive-sedan*.gltf", (route) => {
     failed++;
@@ -2215,6 +2222,7 @@ test("traffic loads nearby types once and keeps the procedural car on a failed d
       .toEqual(
         expect.arrayContaining([
           "illustrative/detail/man-with-backpack",
+          "illustrative/detail/woman-in-denim-jacket",
           "illustrative/detail/crew-cab-pickup",
           "illustrative/body/sedan",
         ]),
@@ -2223,6 +2231,7 @@ test("traffic loads nearby types once and keeps the procedural car on a failed d
     expect(await actors()).toEqual([]);
   }
   expect(failed).toBe(1);
+  expect(jacketRequests).toBe(1);
 });
 
 test("presentation reflections are isolated across Compare and reset in daylight", async ({
@@ -2345,6 +2354,48 @@ test("presentation reflections are isolated across Compare and reset in daylight
   });
   await expect(button("Damp pavement")).toHaveCount(0);
   await expect(page).not.toHaveURL(/damp=/);
+});
+
+test("only the westbound lead SUV carries a roof box and clears an elevated eye", async ({
+  page,
+}) => {
+  test.skip(!existsSync("data/traffic/luxury-suv.gltf"), "Optional SUV absent");
+  test.setTimeout(150000);
+  await page.goto("/?view=WB+stop&labels=off");
+  await page.getByRole("button", { name: "Tools", exact: true }).click();
+  await page.evaluate(() => {
+    performance.now = () => 0;
+  });
+  await page.getByRole("button", { name: "Traffic demo", exact: true }).click();
+  // Both queues are in detail range here and share the decoded SUV.
+  await page.waitForFunction(
+    () =>
+      ["west/1/0", "south/0/0"].every(
+        (id) =>
+          window.frame.scene
+            .getObjectByName("illustrative/car/" + id)
+            ?.getObjectByName("illustrative/detail/luxury-suv")?.visible,
+      ),
+    null,
+    { timeout: 90000 },
+  );
+  const sample = await page.evaluate(async () => {
+    const { scene, camera } = window.frame;
+    const group = scene.getObjectByName("illustrative/traffic")!;
+    const lead = group.getObjectByName("illustrative/car/west/1/0")!;
+    const equipped = group.children
+      .filter((car) => car.getObjectByName("illustrative/suv/roof-box"))
+      .map((car) => car.name);
+    const visible = [lead.visible];
+    for (const height of [2.2, 2.6]) {
+      camera.position.copy(lead.position).setY(height);
+      await new Promise(requestAnimationFrame);
+      visible.push(lead.visible);
+    }
+    return { equipped, visible };
+  });
+  expect(sample.equipped).toEqual(["illustrative/car/west/1/0"]);
+  expect(sample.visible).toEqual([true, false, true]);
 });
 
 test("traffic leaves the driver's lane clear and Stop restores a shared comparison", async ({

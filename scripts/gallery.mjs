@@ -119,6 +119,7 @@ try {
       });
       const actors = [
         "man-with-backpack",
+        "woman-in-denim-jacket",
         "executive-sedan",
         "crew-cab-pickup",
       ].filter(has);

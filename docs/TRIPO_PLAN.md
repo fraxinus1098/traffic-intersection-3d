@@ -1,16 +1,14 @@
 # SH 249 environmental realism plan
 
-**Handoff · 23 December 2026 · branch `tripo-environment-plan` · Phase 4 starting point `aaeb950` · original baseline `1c7aef1`**
+**Handoff · 23 December 2026 · branch `tripo-environment-plan` · Phase 5 starting point `306ff33` · original baseline `1c7aef1`**
 
-**[Phase 4 · Landscaping](#phase-4-landscaping) is complete locally.** The approved cluster of seven shrubs at [NB walk](images/northbound.jpg) preserves all 80 recorded crowns. The optional live oak trial is deferred. Phases 2–4 used no Tripo credits or downloads. The public viewer remains unchanged. Construction staging is out of scope.
+**Phases 0–5 are complete locally.** [Phase 5](#phase-5-traffic-and-pedestrians) adds a roof box to one SUV. All vehicle cabins are empty. The pedestrian update adds a second walker at Crosswalk and revises the appearance and motion of all three walkers. Phases 2–5 used no Tripo credits or downloads. The public viewer remains unchanged. Construction staging is out of scope.
 
-## Start here for Phase 5 · Traffic and pedestrians
+## Review Phase 5
 
-Use the approved Phase 4 viewer as the baseline. Start with the [local traffic models](../SOURCE_DATA.md#close-traffic-and-walkers) and the [desktop review guide](../VISUAL_PLAN.md#desktop-review).
-
-1. Capture the traffic demo at WB stop and Crosswalk. Check the [routes and 52-second cycle](../data/demo.json) before choosing a vehicle with separate wheels and lamps. The Phase 0 van has a single fixed mesh.
-2. Compare one candidate in motion. Check wheel rotation, lamp states, route clearance, pedestrian foot contact, the driver camera, first draw and restoration on Stop. Preserve the illustrative cycle.
-3. Record the decision in the [experiment log](#experiment-log) and follow the [integration checks](#integration-and-review-for-each-accepted-phase). Recheck the [budget and distribution terms](#free-plan-and-first-months-budget) before any Tripo generation.
+1. Start the [local viewer](../README.md#for-developers), choose **Pedestrian**, then **Tools → Traffic demo**. The two walkers pass either side of the camera. Check both together at 38–43 s. Use **East crossing** for the walker in blue.
+2. For the vehicle comparison, open WB stop at 3 s and Crosswalk at 5.5–6 s. Watch the roofline pass the pedestrian signal. See the [desktop review steps](../VISUAL_PLAN.md#traffic-and-pedestrians--december-23-2026).
+3. The [52-second cycle](../data/demo.json) and both crossing axes are unchanged. A cyclist or longer vehicle would need a separate route and clearance review. Follow the [integration checks](#integration-and-review-for-each-accepted-phase) and recheck [budget and distribution terms](#free-plan-and-first-months-budget) before any Tripo generation.
 
 ## Phase 3 work plan · Commercial surroundings
 
@@ -67,7 +65,7 @@ Plan for **three distinct textured tests** at roughly 30 each, then at most two 
 | 2 · Roadside utilities · complete | Registered PP and PP/T symbols and traced the runs at both junctions. | Keep the [procedural hardware](#phase-2-roadside-utilities). Revisit hydrants only with a location reference. |
 | 3 · Commercial surroundings · complete | [Compared the street views](#phase-3-work-plan--commercial-surroundings) and tried one canopy treatment. | Keep the [southwest café cap](#phase-3-commercial-surroundings). Leave the other seven detailed shells alone. |
 | 4 · Landscaping · complete | [Compared one shrub cluster](#phase-4-landscaping) with the original right bank at NB walk. | Keep the finer branches at this bed only. Defer the optional live oak. |
-| [5 · Traffic and pedestrians](#start-here-for-phase-5--traffic-and-pedestrians) | Choose a rigged vehicle with separate wheels and lamps. The Phase 0 van has a single fixed mesh. Later candidates include a box truck, cyclist or additional walker. | Check wheel rotation, lamp states, route clearance, pedestrian foot contact, the driver camera, first draw and Stop restoration. Keep the illustrative cycle unchanged. |
+| 5 · Traffic and pedestrians · complete locally | Compared one [westbound SUV](#phase-5-traffic-and-pedestrians), then revised both walkers and added a third. | Keep the roof box, three walkers and existing signal cycle. Leave all vehicle cabins empty. |
 
 Landscaping precedes animated traffic because a static planting trial has fewer dependencies. Defer long vehicles until route lengths and clearance are checked. Do not assume Free MCP can segment a vehicle into moving parts.
 
@@ -105,6 +103,10 @@ Record one row per attempt. Save prompts, settings and comparison images in the 
 | 23 Dec 2026 · Bank shrubs, distant form | Seven instances in the east stand, 84 sprays each | 0 credits, 0 downloads | [Local CC0 foliage](../SOURCE_DATA.md#roadside-foliage) | +1,568 triangles, +128 B at NB walk | Visible silhouette, broad flat layers and exposed stems up close. | Reject this form for the bed. |
 | 23 Dec 2026 · Bank shrubs, close form | Same centres and dimensions, 350 sprays each, shade from exposed height | 0 credits, 0 downloads | Same CC0 foliage | +8,428 triangles, +151 B at NB walk | Finer edges, but neighbouring shrubs merge into a dark strip. | Narrow the crowns to open gaps. |
 | 23 Dec 2026 · Bank shrubs, final spacing | Same centres and close form, smaller radii and varied heights | 0 credits, 0 downloads | Same CC0 foliage | +8,428 triangles, +152 B at NB walk | Broken outline remains visible during a 5 m approach. | Keep this cluster only. |
+| 23 Dec 2026 · Westbound SUV | Local Luxury SUV with crossbars, roof box and seated driver | 0 credits, 0 downloads | [vinish.dev, CC BY 4.0](../SOURCE_DATA.md#close-traffic-and-walkers) and original additions | +2,328 triangles, +961 B at WB stop | Distinct roofline at WB stop. The driver is visible through the side glass at Crosswalk. | Refine the head profile and lid highlights for comparison. |
+| 23 Dec 2026 · Pedestrians | Two local rigs, independent poses, revised clothing and an additional west walker | 0 credits, 0 downloads | [vinish.dev, CC BY 4.0](../SOURCE_DATA.md#close-traffic-and-walkers) and original additions | +23,554 visible triangles, +597,549 B at Crosswalk in the demo | The two west walkers pass on opposite sides of the camera and are distinct in all three light settings. | Review the pair at 41 s. Keep the simpler offline versions. |
+| 23 Dec 2026 · Refined SUV | Same rig and roof height, revised cap normals and driver silhouette | 0 credits, 0 downloads | Same CC BY 4.0 model and original additions | +2,840 triangles, +1,031 B at WB stop | One extra draw when in view. The box briefly hides the red hand as it passes. | Retain the roof box. Remove the figure after close review. |
+| 23 Dec 2026 · Final SUV | Retain the crossbars and roof box only | 0 credits, 0 downloads | Same CC BY 4.0 model and original additions | 712 added triangles, one draw | At Crosswalk the side glass shows the empty front seat. | Keep all cabins unoccupied. |
 
 For the Phase 0 van, Studio showed 200 credits before generation and 175 afterward, as reported by the account holder. The generation took 92.7 s and the export 26.4 s. Seven more identical generations would fit by credits alone at the observed rate. The four remaining attempts in the original five-attempt budget would leave 75 credits at that rate. No upgrade is needed for that trial budget.
 
@@ -252,3 +254,39 @@ Three fresh pages per build measured navigation through first scene submission, 
 | Final bed | 8,319,219 | 1,092,540 | 122 | 1,611–3,332 / 2,351–6,520 | 14.1 | 16.7 / 16.8 / 16.8 | 16.7 / 16.8 / 17.0 |
 
 Production builds ran on an i7-9700K and GTX 1060 6 GB, Chrome 159.0.8154.113 with ANGLE Direct3D 11. Three fresh pages per build used Proposed at 1480 × 860, scale 1, dry daylight, labels and traffic off. Times start at navigation and end at the first scene submission and first draw with street detail respectively. Browser and driver caches may persist. Each page sampled 120 fixed intervals and 120 moving intervals over 5 m out and back with parking loaded. Repeat measures a settled redraw through the next animation callback. The table gives median repeat and percentiles with worst maxima. The startup ranges overlap. The web build grew from 23,055,721 to 23,056,038 bytes. Both builds use the same local atlas. The standalone viewer stayed at 5,686,431 bytes and opened with networking disabled.
+
+### Phase 5 traffic and pedestrians
+
+**One vehicle.** At WB stop two red SUVs were visible together as the first westbound car pulled away. At Crosswalk the same car passed close enough to see the empty cabin. The [roof box and crossbars](../src/suvDetail.ts) fit the rails on just that [moving instance](../src/vehicleRig.ts). The other SUV retains its bare roof. No extra requests, route changes or signal edits were needed. The [assumptions](../ASSUMPTIONS.md#traffic-detail) cover camera height, unoccupied cabins and the simpler fallback.
+
+**SUV pilot clearance.** The 4.965 × 2.354 m mirror-inclusive rectangle swept 58 m each way from the stop centre at (−40.202, 0, −5.996) m in Three.js. Its nearest edges stayed 1.38 m from the WB stop eye in plan, 3.16 m from proposed curb polygons and 5.69 m from bridge columns. Applying the lowest deck sample along the run and the [bridge cap allowance](../src/bridge.ts) left over 2.38 m above the 2.275 m roof load. Sampling the cycle every 0.01 s gave minimum gaps of 1.21 m to the following sedan and 7.40 m to the nearer walker's centre. These distances describe the illustrative model only.
+
+**Desktop comparison.** At WB stop the two bars and box are clearest at 2–4 s. At Crosswalk the box passes in front of the red hand at 5.75 s. It clears the crossing long before the walk at 32–49 s. The [gallery frame](images/traffic.jpg) at 41 s shows the other queue. The two layouts, Compare and the cinematic tour have no moving traffic outside the demo.
+
+| View and build | Transfer (B) | Scene triangles | Calls | First / replay draw (ms) | First p50 / p95 / max (ms) | Replay p50 / p95 / max (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| WB stop · Phase 4 | 16,260,918 | 2,176,296 | 384 | 392.7 / 6.2 | 16.8 / 32.4 / 241.4 | 16.7 / 18.3 / 19.8 |
+| WB stop · pilot | 16,261,949 | 2,179,136 | 385 | 374.1 / 6.4 | 16.6 / 38.5 / 234.8 | 16.9 / 18.2 / 19.4 |
+| Crosswalk · Phase 4 | 16,260,918 | 1,591,939 | 293 | 84.4 / 5.8 | 16.6 / 24.4 / 60.0 | 16.7 / 18.5 / 33.0 |
+| Crosswalk · pilot | 16,261,949 | 1,594,779 | 294 | 83.7 / 8.6 | 16.7 / 25.5 / 65.0 | 16.9 / 18.2 / 19.3 |
+
+Each production build used one fresh page and one replay per view in dry daylight, 1480 × 860 at scale 1, labels off, Chrome 159.0.8154.113, i7-9700K and GTX 1060 6 GB with ANGLE Direct3D 11. WB stop ran first. Shader and driver caches can persist. Transfer includes the page, street detail and nearby actors. Counts sample the main scene at 3 s and 5.5 s respectively. Draw times run from the demo click through the first scene submission. Intervals between submissions include the wait at zero for nearby detail and 120 frames stepped by 0.05 s. Both builds paused on first use. The sample is too small to infer a speed change.
+
+**SUV pilot checks.** The [review guide](../VISUAL_PLAN.md#traffic-and-pedestrians--december-23-2026) covers the 150 matched pairs, including low sun, night and seven tour frames. The SUV's east coordinate, front left wheel rotation and lamp intensities matched the baseline in all 93 instrumented samples. Stop restored the camera and 35% divider at both presets. The [motion tests](../tests/motion.spec.ts) checked each wheel and both walkers' foot contact. The [browser tests](../tests/preview.spec.ts) checked that the box stays on one vehicle and clears the camera at 2.2 m. The web build grew from 23,056,038 to 23,058,230 bytes. The standalone HTML grew from 5,686,431 to 5,686,544 bytes and passed offline verification with generated traffic.
+
+**Pedestrian changes.** The [backpack walker](../src/walkerDetail.ts) now wears a teal shirt, cap and sunglasses. Changes to both source models include reshaped jaws, shorter exposed necks, hands with separate fingers, adjusted hems, lower foot lift and revised arm swing. The new west walker wears a rust hooded jacket and shares the east walker's source geometry. [Independent skeletons](../src/walkerRig.ts) allow different poses even after visiting both crossings. The east walker retains the blue jacket. All three have simpler offline versions.
+
+**Walking paths.** The [two west trajectories](../data/demo.json) cross the same five bars shown on [sheet 40](../data/sheets/40.png). The backpack walker starts at 32 s and the companion at 33.25 s. They reach about 1.01 and 1.10 m/s respectively and finish by 49 s. At 0.01 s intervals the two centres stayed at least 0.81 m apart, 0.61 m from the Crosswalk eye in plan, 0.26 m from proposed curb polygons and 7.15 m from active vehicle rectangles. The nearest west walker came within 7.44 m of the roof-box SUV. These measurements use the illustrative path centres and exclude body width. No curb, marking or signal position changed.
+
+**Pedestrian comparison.** At 41 s in the [gallery view](images/traffic.jpg), the two walkers are visible together. With labels off, the Crosswalk scene went from 1,433,834 triangles and 241 calls in the SUV pilot to 1,457,388 and 269. NB walk went from 1,380,100 and 204 to 1,382,240 and 210. The pedestrian trial build totalled 23,062,863 bytes before the final cabin change. Opening Crosswalk transferred 8,322,101 bytes, up 1,851 bytes. Nearby west views request the existing 595,398-byte jacket asset when the demo starts. A second visit reuses the decoded geometry.
+
+| Crosswalk build | Transfer with demo (B) | First scene (ms) | First / replay demo draw (ms) | First p50 / p95 / max (ms) | Replay p50 / p95 / max (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SUV pilot | 16,261,949 | 3,497.6 | 319.7 / 6.8 | 16.6 / 20.0 / 134.3 | 16.7 / 17.6 / 18.6 |
+| Updated walkers | 16,859,498 | 4,009.0 | 305.3 / 7.1 | 16.6 / 19.5 / 178.5 | 16.7 / 17.6 / 18.4 |
+
+One fresh Chrome session per build used the desktop setup above. The updated build ran first. The first scene time starts at navigation. Each demo sample includes the wait for nearby detail at 0 s and 340 frames stepped through 32–49 s. Nearby detail took 1.46 s in the pilot and 1.65 s with the new walkers. Both had a first-use pause. The longest interval dropped below 19 ms on both replays. These single runs cannot isolate the cost of the extra walker.
+
+**Pedestrian verification.** All 47 tests passed, including movement and mobile coverage. The production build, data checks and offline export passed. The pedestrian trial standalone file was 5,687,044 bytes. Blocking both pedestrian glTF requests in a separate desktop run preserved three generated walkers, their staggered start and the 52 s reset. Stop restored the camera and 35% comparison divider. Desktop captures in `visual-review/walkers/` include Crosswalk, WB stop, the east crossing and the west pair in low sun and night.
+
+**Final cabin review.** The fixed figure in the SUV looked too simple through the side glass at Crosswalk. Removing it left the seats, glazing and roof load intact. The [motion test](../tests/motion.spec.ts) checks that all added geometry stays above the cabin. The lowest clamp sits at 1.763 m. The final web build totals 23,062,131 bytes. The 5,687,047-byte standalone viewer passed the offline check. All 13 focused motion and traffic tests passed after removal. The earlier timing comparisons describe the trial builds.

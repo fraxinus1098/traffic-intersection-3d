@@ -307,7 +307,7 @@ export function trafficModels(warm: (model: T.Group) => Promise<void>) {
     build("pickup", "#e2e5e7"),
     build("suv", "#b84331"),
   ];
-  // A single request per type. The two crossings have independent skeletons.
+  // A single request per type. Each walker has an independent skeleton.
   // Keep the procedural body until the first fully posed frame is ready.
   type Detail = typeof import("./trafficDetail");
   const requests = new Map<string, ReturnType<Detail["fetchActor"]>>();
@@ -360,7 +360,7 @@ export function trafficModels(warm: (model: T.Group) => Promise<void>) {
       }
     });
   }
-  function vehicle(index: number) {
+  function vehicle(index: number, roofBox: boolean) {
     const body = new T.Group();
     const model = fleet[index % fleet.length].clone();
     const category = new T.Group();
@@ -375,14 +375,21 @@ export function trafficModels(warm: (model: T.Group) => Promise<void>) {
     const id = ["executive-sedan", "crew-cab-pickup", "luxury-suv"][
       index % fleet.length
     ];
+    const equipped =
+      roofBox && id === "luxury-suv" && import.meta.env.MODE !== "procedural";
     slot(id, body, model, (module, source) => {
-      detail = module.detailedCar(source, (parent, w, l, z, light) =>
-        patch(parent, w, l, z, light ? beam : shade),
+      detail = module.detailedCar(
+        source,
+        (parent, w, l, z, light) =>
+          patch(parent, w, l, z, light ? beam : shade),
+        equipped,
       );
       return detail.body;
     });
     return {
       body,
+      // Keep the eye clear of the 2.275 m lid even while detail is loading.
+      eyeClearanceM: equipped ? 2.45 : 2.1,
       roll(distanceM: number, on: boolean) {
         front.rotation.x = back.rotation.x = -distanceM / front.position.y;
         rear.material = on ? brake : tail;

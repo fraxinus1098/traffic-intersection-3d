@@ -1,5 +1,5 @@
 import * as T from "three";
-import { crossingOffset } from "./pedestrian";
+import { crossingOffset, crossingProgress } from "./pedestrian";
 import { trafficModels } from "./trafficModels";
 import routes from "../data/demo.json";
 import { point } from "./site";
@@ -52,7 +52,12 @@ export function demonstration(
               dir,
               (x * 0.3048 - start.x) / dir.x - (4 + i * 6.2),
             );
-          const { body: vehicle, roll } = models.vehicle(road + j + i);
+          const roofBox = id === "west" && j === 1 && i === 0;
+          const {
+            body: vehicle,
+            roll,
+            eyeClearanceM,
+          } = models.vehicle(road + j + i, roofBox);
           vehicle.name = "illustrative/car/" + id + "/" + j + "/" + i;
           vehicle.rotation.y = Math.atan2(-dir.x, -dir.z);
           group.add(vehicle);
@@ -69,7 +74,7 @@ export function demonstration(
               dz = eye.z - stop.z;
             const along = dx * dir.x + dz * dir.z;
             const inLane =
-              eye.y < 2.1 &&
+              eye.y < eyeClearanceM &&
               Math.abs(dx * dir.z - dz * dir.x) < 1.4 &&
               along > -maxInbound - 3 &&
               along < maxOutbound + 3;
@@ -118,26 +123,24 @@ export function demonstration(
     toneMapped: false,
     map: new T.CanvasTexture(canvas),
   });
-  const people = routes.walksFt.map(([a, b], i) => {
+  const people = routes.walkers.map(({ path, delaySeconds }, i) => {
+    const [a, b] = routes.walksFt[path];
     const { body, stride } = models.walker(i);
     body.name = "illustrative/person/" + i;
     group.add(body);
     const start = point(a, 0),
       end = point(b, 0);
     const length = start.distanceTo(end);
-    // Pass just to the right of the fixed eye at the west crossing.
+    // The two west walkers pass either side of the fixed eye.
     const direction = end.clone().sub(start);
     body.lookAt(direction);
     const right = direction.cross(body.up).normalize();
 
     return (time: number) => {
-      const t = T.MathUtils.clamp(time - 32, 0, 17);
-      const distance =
-        (length / 16) *
-        (t < 1 ? (t * t) / 2 : t > 16 ? 16 - (17 - t) ** 2 / 2 : t - 0.5);
+      const { distance, weight } = crossingProgress(time, length, delaySeconds);
       body.position.lerpVectors(start, end, distance / length);
       body.position.addScaledVector(right, crossingOffset(i, distance));
-      stride(distance, length, Math.min(t, 17 - t, 1));
+      stride(distance, length, weight);
     };
   });
   return {

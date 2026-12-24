@@ -29,8 +29,8 @@ Try **Compare** and drag the divider across the road. Hold **V** for a quick loo
 | [![Looking west from the stop line](docs/images/driver.jpg)](https://fraxinus1098.github.io/traffic-intersection-3d/?view=WB+stop&layout=split) | [![Signal poles in coral and teal](docs/images/changes.jpg)](https://fraxinus1098.github.io/traffic-intersection-3d/?view=Southbound&layout=changes) |
 | **Walk from the island** | **See the lights at night** |
 | [![Crosswalk leading to the median](docs/images/walk.jpg)](https://fraxinus1098.github.io/traffic-intersection-3d/?view=Crosswalk) | [![Proposed signals and streetlight after dark](docs/images/night.jpg)](https://fraxinus1098.github.io/traffic-intersection-3d/?view=Pole+A&night=1) |
-| **Start the walk to the island** | **Open the crossing, then choose Tools → Traffic demo** |
-| [![View across the turn lane toward the island](docs/images/channel.jpg)](https://fraxinus1098.github.io/traffic-intersection-3d/?view=Channel) | [![A pedestrian crossing Spring Cypress Road while vehicles wait](docs/images/traffic.jpg)](https://fraxinus1098.github.io/traffic-intersection-3d/?view=Crosswalk) |
+| **Start the walk to the island** | **Choose Tools → Traffic demo and watch from 32 s** |
+| [![View across the turn lane toward the island](docs/images/channel.jpg)](https://fraxinus1098.github.io/traffic-intersection-3d/?view=Channel) | [![Two pedestrians crossing Spring Cypress Road while vehicles wait](docs/images/traffic.jpg)](https://fraxinus1098.github.io/traffic-intersection-3d/?view=Crosswalk) |
 | **East crossing at the northbound junction** | **Westbound stop in low sun** |
 | [![Looking from the north curb across the bars toward the median](docs/images/northbound.jpg)](https://fraxinus1098.github.io/traffic-intersection-3d/?view=NB+walk) | [![Warm sunlight and signal reflections on damp pavement](docs/images/sunset.jpg)](https://fraxinus1098.github.io/traffic-intersection-3d/?view=WB+stop&low=1&damp=1) |
 | **Street photo with signal locations** | **The original drawing over the model** |
