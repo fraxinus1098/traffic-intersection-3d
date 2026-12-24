@@ -12,6 +12,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Split software-rendered previews across runners. Keep one browser worker per runner.
+  # Movement tests hold keys in real time and are unreliable on slow runners. Run them locally.
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: >-
+          npm test -- preview.spec.ts --fully-parallel --workers=1
+          --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+          --timeout=60000 --reporter=list,github
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -29,14 +50,13 @@ jobs:
       - run: python3 -m pip install pyproj
       - run: npm run check
       - run: npm run build
-      # Movement tests hold keys in real time and are unreliable on slow runners. Run them locally.
-      - run: npm test -- motion.spec.ts preview.spec.ts
+      - run: npm test -- motion.spec.ts --reporter=list,github
       - run: npm run export
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
   deploy:
-    needs: build
+    needs: [build, preview]
     runs-on: ubuntu-latest
     permissions:
       pages: write
