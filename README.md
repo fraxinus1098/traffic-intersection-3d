@@ -117,11 +117,24 @@ Use Node 22.17+ and Python 3.10+. Run `npm ci`, then `npm run dev`. No credentia
 | Documentation only | Check the edited text and links. Skip the build and browser tests. |
 | Local visual experiment or small appearance tweak | Compare the affected desktop views. Group related tweaks into one review. |
 | Viewer code or behavior | Build once per batch. Run the tests for the affected behavior, such as `npm run test:parking` for parking or `npm test -- --grep "traffic loads"` for vehicle loading. |
-| Plan data or geometry | Run `npm run check` and compare affected geometry with the sheets using the [visual guide](VISUAL_PLAN.md#desktop-review). |
+| Plan data or geometry | Run `npm run check` and compare affected geometry with the sheets using the [vector audit](SOURCE_DATA.md#signal-and-surface-vector-audit). |
 | Shared behavior across features, or before merging viewer changes | Run `npm run check`, `npm run build` and the full `npm test`, including movement and automated mobile coverage. |
 
 Publishing skips the timing-sensitive `tests/movement.spec.ts`. Leave `dist/` out of Git.
 
-Before changing the bridge or its lighting, read [how to regenerate the lightmaps](VISUAL_PLAN.md#regenerate-bridge-lighting). Before changing plan data, read the [source notes](SOURCE_DATA.md).
+Before changing the bridge or its lighting, read [how to regenerate the lightmaps](SOURCE_DATA.md#regenerate-bridge-lighting). Before changing plan data, read the [source notes](SOURCE_DATA.md).
 
-[GitHub Actions](.github/workflows/pages.yml) builds and deploys the site from main. See the [project brief](PROJECT_BRIEF.md), [visual maintenance guide](VISUAL_PLAN.md) and [working conventions](AGENTS.md).
+[GitHub Actions](.github/workflows/pages.yml) builds and deploys the site from main. See the [project brief](PROJECT_BRIEF.md) and [working conventions](AGENTS.md).
+
+### Desktop review
+
+Use a production build at 1480 × 860 and device scale 1. Match the camera and lighting, hide labels, turn traffic off and wait for street detail. Compare Existing and Proposed at WB stop and Channel, then check the divider at 35% and 65%. Shared pavement and scenery should stay aligned.
+
+- Check parked cars at Pole A, utilities along the island walk and planting at NB walk. Repeat affected views in low sun and at night.
+- Inspect the bridge opening at `?view=EB+stop&pose=-6,1.6,-6,-37,4,-9,1&labels=off`. Check that beam edges remain visible against the bright exit.
+- In **Traffic demo**, check the roof box at WB stop at 2–4 s and both west walkers at Crosswalk at 38–43 s. Stop should restore the original camera, layout and divider. Open `?tour=cinematic` on a fresh page to catch delays from loading assets.
+- For geometry changes, compare signals on sheets 24–27, surfaces on 38–41 and equipment on 23, 28 and 67. Run `python3 scripts/check.py --pdf` with PyMuPDF after Playwright, which clears `test-results/`.
+
+For repeatable captures, run `node scripts/visual-review.mjs review-01 frames` after `npm run build`. The [runner](scripts/visual-review.mjs) starts a local preview and saves results under `visual-review/review-01/`. Choose a fresh label per revision. Replace `frames` with `motion` or `cinematic` to review movement. Run timing tasks separately on the same hardware. The `bench` task measures the offline HTML size, so run `npm run export` first.
+
+Refresh affected gallery images with a command such as `npm run gallery -- northbound sunset traffic`. Keep attribution intact. After packaging changes, run `npm run export` and verify the offline viewer and credits.

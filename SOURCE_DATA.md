@@ -143,7 +143,7 @@ The [canopy cap](src/facades.ts) uses the first edge of OSM `254607807` for orie
 
 [Generated parking](src/parking.ts) uses this project's [procedural body shape](src/coachwork.ts) with simpler wheel arches, separate body paint and trim. These cars remain available offline and while detailed models load. The additional trees use existing local foliage, including the generated horizon cutout. No new image assets or building records are required. See [commercial surroundings assumptions](ASSUMPTIONS.md#commercial-surroundings).
 
-[Nearby parked cars](src/parkedModel.ts) adapt the **Luxury SUV** and **Executive Sedan** by vinish.dev under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [originals, dimensions and hashes](#close-traffic-and-walkers). With those two original GLBs in `visual-review/actors/`, run `node scripts/prepare-traffic.mjs --parking`. The [parking pass](scripts/parked-mesh.mjs) bakes trim colours, reduces triangles with meshoptimizer and protects paint and window borders. The viewer centres each car over its original stall, adjusts glass and paint, and adds a generated contact shadow. Both files embed their source credits. No Tripo assets are distributed.
+[Nearby parked cars](src/parkedModel.ts) adapt the **Luxury SUV** and **Executive Sedan** by vinish.dev under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [originals, dimensions and hashes](#close-traffic-and-walkers). With those two original GLBs in `visual-review/actors/`, run `node scripts/prepare-traffic.mjs --parking`. The [parking pass](scripts/parked-mesh.mjs) bakes trim colours, reduces triangles with meshoptimizer and protects paint and window borders. The viewer centres each car over its original stall, adjusts glass and paint, and adds a generated contact shadow. Both files embed their source credits.
 
 | Static adaptation in [data/parking/](data/parking/) | Bytes | Triangles per car |
 | --- | ---: | ---: |
@@ -152,21 +152,44 @@ The [canopy cap](src/facades.ts) uses the first edge of OSM `254607807` for orie
 
 ## Bridge daylight volume
 
-[Indirect daylight](data/daylight/indirect.png) is a locally generated 56 × 864 PNG of 84,486 bytes. It uses Three.js, the site's bridge geometry and the [Kloofendal sky derivative](#crossing-textures) by Greg Zaal and Jarod Guest, Poly Haven CC0. Each RGB channel stores the square root of irradiance divided by four, computed as `sqrt(max(E, 0) / 4)`. Each direction has three horizontal slices. The directions are −X, +X, −Y, +Y, −Z and +Z in Three.js coordinates. The [manifest](data/daylight/manifest.json) pins the PNG and its inputs. Vite checks these independently of the shaft map. See [preparation and review](VISUAL_PLAN.md#regenerate-bridge-lighting) and [assumptions](ASSUMPTIONS.md#bridge-daylight-volume).
+[Indirect daylight](data/daylight/indirect.png) is a locally generated 56 × 864 PNG of 84,486 bytes. It uses Three.js, the site's bridge geometry and the [Kloofendal sky derivative](#crossing-textures) by Greg Zaal and Jarod Guest, Poly Haven CC0. Each RGB channel stores the square root of irradiance divided by four, computed as `sqrt(max(E, 0) / 4)`. Each direction has three horizontal slices. The directions are −X, +X, −Y, +Y, −Z and +Z in Three.js coordinates. The [manifest](data/daylight/manifest.json) pins the PNG and its inputs. Vite checks these independently of the shaft map. See [preparation and review](#regenerate-bridge-lighting) and [assumptions](ASSUMPTIONS.md#bridge-daylight-volume).
 
 The web viewer requests this asset on first street use. Its effects appear under and near the bridge in daylight. The sky credit accompanies saved PNGs. The standalone HTML, both GLBs and KMZ omit the volume. The [shaft map](#column-lightmap) supplies the directional shaft lighting in the viewer.
 
 ## Navigation and movement
 
+The Staubbach Falls [rendering notes](https://github.com/bhavani2-c/staubbach-falls/blob/main/docs/staubbach.md#rendering-notes) and [film notes](https://github.com/bhavani2-c/staubbach-falls/blob/main/film/README.md) informed the lighting and camera composition.
+
 - The location map draws the shared grass boundaries from `data/curbs.json` and the deck axis and width from `data/bridge.json`. The camera marker converts Three.js X and Z metres to east and downward screen feet with plan north up. The equipment summaries use `data/signals.json`, grouped by sheets 24–27.
-- The [cinematic tour](src/cinematic.ts) reuses the southbound driver and west crosswalk cameras from `data/cameras.json`, the Overview and Pole A presets and the [bridge review pose](VISUAL_PLAN.md#desktop-review). Both driver holds use the same stop position. The [camera moves and timing](ASSUMPTIONS.md#navigation-and-motion-details) are presentation choices. The tour adds no imagery, sound or traffic assets.
+- The [cinematic tour](src/cinematic.ts) reuses the southbound driver and west crosswalk cameras from `data/cameras.json`, the Overview and Pole A presets and the [bridge review pose](README.md#desktop-review). Both driver holds use the same stop position. The [camera moves and timing](ASSUMPTIONS.md#navigation-and-motion-details) are presentation choices. The tour adds no imagery, sound or traffic assets.
 - The island walk connects the Channel and Crosswalk positions and directions in `data/cameras.json`. Two intermediate points use midpoints of the island sidewalk edges from `data/southbound.json` on sheet 40. See [assumptions](ASSUMPTIONS.md) for the interpolated route and example movement.
 - The project generates the fallback vehicles and pedestrians, soft shadows, light patterns and location graphic locally. See [close traffic and walkers](#close-traffic-and-walkers) for the web models. Saved PNGs include the applicable source credits. Street-photo exports and the gallery photo retain graharg’s Mapillary attribution, source link, modifications and CC BY-SA 4.0 license.
 
 ## Column lightmap
 
-- The [shaft irradiance map](data/shaft-light.png) is an original Three.js bake, 240 × 240 pixels, 45,958 bytes. The [manifest](data/shaft-light.json) pins its SHA-256, the receiver, chart layout and capture inputs. The [baker](scripts/prepare-shafts.ts) samples the fixed structure in the [daylight capture](#bridge-daylight-volume), including the Kloofendal sky by Greg Zaal and Jarod Guest, Poly Haven CC0. It includes no photo pixels, aerial, markings or equipment. Each RGB channel stores `sqrt(max(E,0) / π)`. [Chart coordinates](src/shaftCharts.ts) start at the bottom of each face in the first PNG rows. See [regeneration and acceptance](VISUAL_PLAN.md#regenerate-bridge-lighting).
+- The [shaft irradiance map](data/shaft-light.png) is an original Three.js bake, 240 × 240 pixels, 45,958 bytes. The [manifest](data/shaft-light.json) pins its SHA-256, the receiver, chart layout and capture inputs. The [baker](scripts/prepare-shafts.ts) samples the fixed structure in the [daylight capture](#bridge-daylight-volume), including the Kloofendal sky by Greg Zaal and Jarod Guest, Poly Haven CC0. It includes no photo pixels, aerial, markings or equipment. Each RGB channel stores `sqrt(max(E,0) / π)`. [Chart coordinates](src/shaftCharts.ts) start at the bottom of each face in the first PNG rows. See [regeneration and acceptance](#regenerate-bridge-lighting).
 - Both layouts share this map, embedded in the web and standalone viewers. A missing optional sky pack leaves this precomputed result available. Changing a present sky, geometry, capture or chart input disables the affected bake until regenerated. The GLBs and KMZ omit the map.
+
+### Regenerate bridge lighting
+
+The [manifest checks](scripts/daylight-manifest.mjs) disable stale lightmaps when the bridge, sky, lighting, capture inputs or Three.js version changes. Capture requires the local [Kloofendal sky](#crossing-textures), floating-point render targets, linear float filtering and support for textures at least 8,064 rows tall.
+
+1. Choose a fresh review label in place of `daylight-review`. Build the capture tools and generate three daylight passes and the shaft map.
+
+   ```sh
+   npx vite build --config scripts/probe.config.mjs
+   node scripts/visual-review.mjs daylight-review bake
+   ```
+
+2. Inspect the PNGs and hashes in `visual-review/daylight-review/`. With valid maps in the regular build, run `npm run build` followed by `node scripts/visual-review.mjs daylight-review daylight`. Open the resulting comparison in `visual-review/daylight-review/index.html`.
+3. Accept each reviewed output separately. The [acceptance script](scripts/accept-daylight.mjs) checks the inputs and output hashes before replacing the maps and manifests. The current daylight field uses two extra bounces.
+
+   ```sh
+   node scripts/accept-daylight.mjs visual-review/daylight-review 2
+   node scripts/accept-daylight.mjs visual-review/daylight-review shafts
+   ```
+
+4. Rebuild, repeat the [desktop review](README.md#desktop-review) in both layouts and check the standalone export.
 
 ## Close traffic and walkers
 
