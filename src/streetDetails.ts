@@ -84,6 +84,76 @@ export function streetDetails(site: Awaited<ReturnType<typeof loadSite>>) {
       const handle = width / 2 - 0.24;
       box(handle, 0.1, 1, 0.115, 0.42, 0.045, seam);
       box(handle, 0.12, 1.055, 0.053, 0.28, 0.085, "#b8bcbd");
+      // Drip edge, recessed latch plate and blank equipment tag.
+      box(0, height / 2 - 0.05, 1.08, width + 0.08, 0.12, 0.055, trim);
+      box(handle, 0.1, 1.01, 0.21, 0.58, 0.018, "#343b41");
+      box(
+        -width / 2 + 0.45,
+        height / 2 - 0.45,
+        1.016,
+        0.49,
+        0.24,
+        0.02,
+        "#dedfd5",
+      );
+      if (!battery) {
+        // One riser against the back, clamped above the slab.
+        const x = anchor.position.x - 1.4,
+          z = anchor.position.z - 1.12;
+        add(
+          new T.CylinderGeometry(0.084, 0.084, 3.1, 10).translate(
+            x,
+            middle - 1.2,
+            z,
+          ),
+          trim,
+        );
+        for (const y of [-2.35, -0.5])
+          box(-1.4, y, -1.1, 0.24, 0.08, 0.27, seam);
+        box(-1.4, 0.46, -1.14, 0.5, 0.55, 0.33, trim);
+      }
+    }
+    // Sheet 25 metered services and sheet 27 service V. Fit the face to
+    // the existing enclosure on local +Z without moving the service pole.
+    for (const s of cabinets.service) {
+      const anchor = root.getObjectByName(phase + "/service/" + s.id);
+      if (!anchor) continue;
+      const { x, z } = anchor.position;
+      const part = (
+        geo: T.BufferGeometry,
+        y: number,
+        out: number,
+        color: string,
+      ) => add(geo.translate(x, y, z + out), color);
+      for (const [radius, out, color] of [
+        [0.43, 0.96, "#32393c"],
+        [0.37, 1.05, "#acb2b1"],
+        [0.3, 1.13, "#b7cdcd"],
+      ] as const)
+        part(
+          new T.CylinderGeometry(radius, radius, 0.13, 18).rotateX(Math.PI / 2),
+          5.52,
+          out,
+          color,
+        );
+      part(new T.BoxGeometry(0.32, 0.105, 0.02), 5.56, 1.2, "#304046");
+      part(new T.BoxGeometry(1.4, 0.07, 0.93), 6.15, 0.53, trim);
+      part(new T.BoxGeometry(1.22, 0.03, 0.05), 4.96, 0.93, seam);
+      part(new T.BoxGeometry(0.23, 0.39, 0.12), 4.46, 0.97, "#252c2e");
+      part(new T.BoxGeometry(0.13, 0.09, 0.16), 4.57, 1.1, trim);
+      for (const [bottom, top] of [
+        [0, 3.85],
+        [6.15, 15.6],
+      ])
+        part(
+          new T.CylinderGeometry(0.085, 0.085, top - bottom, 10),
+          (top + bottom) / 2,
+          0.31,
+          trim,
+        );
+      for (const h of [1.5, 3.4, 7, 11, 15.5])
+        part(new T.BoxGeometry(0.28, 0.09, 0.35), h, 0.27, seam);
+      part(new T.BoxGeometry(0.32, 0.27, 0.51), 15.72, 0.4, trim);
     }
     if (phase === "shared") {
       // Wrap a narrow joint around each girder at the existing cap top.

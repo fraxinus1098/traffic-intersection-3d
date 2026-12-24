@@ -1,5 +1,5 @@
 import { portal, serviceWall } from "./facades";
-import { utilities } from "./corridors";
+import { utilities } from "./utilities";
 import blocks from "../data/buildings.json";
 import * as T from "three";
 import { vegetation } from "./trees";

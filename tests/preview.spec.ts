@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
+import utilities from "../data/utilities.json" with { type: "json" };
 import access from "../data/access.json" with { type: "json" };
 import curbs from "../data/curbs.json" with { type: "json" };
 import survey from "../data/trees.json" with { type: "json" };
@@ -671,7 +672,12 @@ test("inspect layouts, view presets and labels", async ({ page }) => {
     });
     const street = ["WB stop", "SB stop", "Crosswalk"].includes(name);
     expect(visible.includes("illustrative/trees/horizon")).toBe(street);
-    expect(visible.includes("illustrative/utilities")).toBe(street);
+    for (const part of [
+      "utilities",
+      "shared/overhead-lines",
+      "shared/utility-hardware",
+    ])
+      expect(visible.includes("illustrative/" + part)).toBe(street);
     expect(visible.includes("illustrative/approaches")).toBe(
       street || name === "Overview",
     );
@@ -1528,6 +1534,85 @@ test("the northbound median shows aggregate and tactile contacts only in street 
         ).uniforms.streetFinish.value;
       }),
     ).toBe(0);
+  }
+});
+
+test("street utilities follow the shared power-pole symbols and spans", async ({
+  page,
+}) => {
+  for (const layout of ["existing", "proposed"]) {
+    await page.goto("/?view=Channel&layout=" + layout);
+    await page.waitForFunction(() =>
+      window.frame?.scene.getObjectByName("illustrative/shared/overhead-lines"),
+    );
+    const { poles, transformers, spans, lowest } = await page.evaluate(
+      (lots) => {
+        const { scene, camera } = window.frame;
+        // Include the distant scenery. The first east extension passes a driveway.
+        const ctx = document.createElement("canvas").getContext("2d")!;
+        ctx.lineWidth = 1.38; // pole foot ring diameter in feet
+        for (const { boundaryFt } of lots) {
+          ctx.moveTo(boundaryFt[0][0], boundaryFt[0][1]);
+          for (const [x, y] of boundaryFt.slice(1)) ctx.lineTo(x, y);
+          ctx.closePath();
+        }
+        const poles: Record<string, number[]> = {};
+        const transformers: string[] = [];
+        const wires = scene.getObjectByName(
+          "illustrative/shared/overhead-lines",
+        ) as import("three").LineSegments;
+        const pos = wires.geometry.getAttribute("position");
+        const top = new Set<string>();
+        const xy = (x: number, z: number) =>
+          [x, -z].map((n) => Number(n.toFixed(2)));
+        let spans = 0,
+          lowest = Infinity;
+        for (let i = 0; i < pos.count; i++) {
+          const h = pos.getY(i);
+          lowest = Math.min(lowest, h);
+          if (h === 43) {
+            if (i % 2 === 0) spans++;
+            top.add(xy(pos.getX(i), pos.getZ(i)).join());
+          }
+        }
+        scene.traverseVisible((o) => {
+          const labeled = o.name.startsWith("shared/power-pole/");
+          if (labeled || o.name.startsWith("illustrative/shared/support/")) {
+            const p = o
+              .getWorldPosition(camera.position.clone())
+              .divideScalar(0.3048);
+            const center = xy(p.x, p.z);
+            if (!top.has(center.join()))
+              throw Error("Missing conductor at " + o.name);
+            if (
+              ctx.isPointInPath(center[0], center[1]) ||
+              ctx.isPointInStroke(center[0], center[1])
+            )
+              throw Error("Pole enters parking or driveway at " + o.name);
+            if (labeled) poles[o.name.split("/")[2]] = center;
+          }
+          if (o.name.startsWith("shared/transformer/")) {
+            const id = o.name.split("/")[2];
+            if (
+              o.parent?.name !== "shared/power-pole/" + id ||
+              o.position.y <= 30
+            )
+              throw Error("Unmounted " + id);
+            transformers.push(id);
+          }
+        });
+        return { poles, transformers, spans, lowest };
+      },
+      access.lots,
+    );
+    expect(poles).toEqual(
+      Object.fromEntries(utilities.poles.map((p) => [p.id, p.xyFt])),
+    );
+    expect(transformers.sort()).toEqual(["nb-corner", "sb-corner"]);
+    expect(spans).toBe(
+      12 + utilities.routes.reduce((n, r) => n + r.supports.length - 1, 0),
+    );
+    expect(lowest).toBeCloseTo(24, 1);
   }
 });
 

@@ -2,11 +2,16 @@
 
 **Handoff · 23 December 2026 · branch `tripo-environment-plan` · baseline `1c7aef1`**
 
-**Phase 1 is complete in the local viewer.** The [rollout](#phase-1-rollout) covers 92 parked vehicles across all four lots. The [two-space pilot](#phase-1-results) explains the choice of static models. The public viewer remains unchanged. Construction staging is out of scope.
+**[Phase 2 · Roadside utilities](#phase-2-roadside-utilities) is complete locally.** The street model now includes nine labeled power poles, two of them with transformers. It replaces the [green cabinet trial](#phase-2-green-cabinet-trial). No Tripo credits or downloads were needed. The public viewer remains unchanged. Construction staging is out of scope.
 
-## Start the next session
+**Next up is Phase 3.** Check which service areas are visible from Pole A and the approaches before choosing a commercial prop.
 
-Start **Phase 2** with a procedural green pad-mounted transformer. Check Channel and the island walk against the existing street photos before deciding whether a generated utility prop would improve the view. Keep the Phase 0 van in local review. Check the account and distribution terms below before any further Tripo job.
+## Phase 2 work plan
+
+1. Register PP and PP/T centres and trace the overhead routes on sheets 38–41. Check the signal plans on sheets 24–27. Preserve the distinction between equipment symbols, connecting linework and inferred supports.
+2. Remove the illustrative ground transformer. Build shared street scenery with tapered timber poles, brackets, insulators, pole-mounted transformers and sagging wires. Keep dimensions and unrecorded extensions separate from sheet facts.
+3. Refine the existing cabinet, battery and electrical service models at their recorded anchors. Keep all decorative detail out of measurement, collision and sight-line checks. Include hydrants only where a location can be verified.
+4. Check the two junctions in daylight, Compare, low sun, night and motion. Review overlays, wire connections, equipment clearance and offline operation. Use local geometry throughout. No Tripo job is planned.
 
 ## Free plan and first month's budget
 
@@ -43,8 +48,8 @@ Plan for **three distinct textured tests** at roughly 30 each, then at most two 
 | Phase | First action | Review and decision |
 | --- | --- | --- |
 | 1 · Parked vehicles · complete | Adapted the existing sedan and SUV after a [two-space trial](#phase-1-pilot). | [All 92 cars](#phase-1-rollout) share two static models at close range. |
-| 2 · Roadside utilities | Use existing photos for context. Compare a green pad-mounted transformer with a procedural box and trim. Spend the second generation on a detailed hydrant if the box is already convincing. | Inspect Channel and the island walk. Keep illustrative props off ramps and pads, clear of signals and outside measurement, visibility and collision logic. |
-| 3 · Commercial surroundings | Spend the third generation on a weathered dumpster with ribbed lids near a visible service area. Consider rooftop HVAC only if visible from a reviewed camera. | Check Pole A, the approach and Aerial. Preserve generic storefronts and building footprints in `src/context.ts`. Skip details too small to see. |
+| 2 · Roadside utilities · complete | Registered PP and PP/T symbols and traced the runs at both junctions. | Keep the [procedural hardware](#phase-2-roadside-utilities). Revisit hydrants only with a location reference. |
+| 3 · Commercial surroundings | Test a weathered dumpster with ribbed lids if a service area is visible. Consider rooftop HVAC only if visible from a reviewed camera. | Check Pole A, the approach and Aerial. Preserve generic storefronts and building footprints in `src/context.ts`. Skip details too small to see. |
 | 4 · Landscaping | Compare one shrub cluster against current foliage at NB walk before attempting a mature live oak. Reuse existing foliage textures where practical. | Preserve the 80 recorded crowns. Inspect hard edges, opaque leaf clumps, shadows, motion and frame times. Keep the existing planting if it reads better. |
 | 5 · Traffic and pedestrians | Choose a rigged vehicle with separate wheels and lamps. The Phase 0 van has a single fixed mesh. Later candidates include a box truck, cyclist or additional walker. | Check wheel rotation, lamp states, route clearance, pedestrian foot contact, the driver camera, first draw and Stop restoration. Keep the illustrative cycle unchanged. |
 
@@ -78,6 +83,8 @@ Record one row per attempt. Save prompts, settings and comparison images in the 
 | 23 Dec 2026 · First simplification | Vertex-colour trim, fewer textures, meshoptimizer target ratio 0.22 and error limit 0.006 | 0 credits, 0 downloads | Same CC BY 4.0 originals | 78,690 triangles, 1,356,450 B glTF | Smooth motion. A visible gap opens in the lower rear door of the sedan. | Reject. Preserve panel borders. |
 | 23 Dec 2026 · Refined static pair | Lock paint and glazing borders, ratio 0.50 and error 0.0003 there, 0.22 and 0.0009 elsewhere | 0 credits, 0 downloads | Same CC BY 4.0 originals | 157,780 triangles, 1,912,841 B glTF | Intact doors and stable wheel contact. The longest first-pass interval was 18.0 ms. | Recommend for local review in spaces 0 and 3 only. |
 | 23 Dec 2026 · Background alternative | Phase 0 van in space 0, full sedan in 3 | 0 credits, 0 downloads | Local Free van and CC BY 4.0 sedan | 157,746 triangles, 3,510,229 B combined | Taller roof at Pole A and on the approach. | Keep the van out of the viewer. |
+| 23 Dec 2026 · Pad-mounted transformer | Procedural boxes, vertex colours, one shared mesh | 0 credits, 0 downloads | Original project geometry | 384 triangles, 568 B additional Channel transfer | Tested three positions on the southwest verge. | Retire the trial. The drawings show pole-mounted transformers. |
+| 23 Dec 2026 · Power poles and services | Shared mesh and line segments, trim on existing anchors | 0 credits, 0 downloads | Original project geometry | 13,200 pole hardware triangles, 1,485 B additional Channel transfer over the trial | Checked both junctions, the island walk and the tour. | Keep. Document inferred supports and heights. |
 
 For the Phase 0 van, Studio showed 200 credits before generation and 175 afterward, as reported by the account holder. The generation took 92.7 s and the export 26.4 s. Seven more identical generations would fit by credits alone at the observed rate. The four remaining attempts in the original five-attempt budget would leave 75 credits at that rate. No upgrade is needed for that trial budget.
 
@@ -155,3 +162,39 @@ After loading, 120 redraws at each of the three street positions measured 16.7 m
 **First approach.** Three fresh pages per build switched from a settled Channel view to Pole A, panned for 120 frames and repeated the move. Browser and driver caches may persist across pages. The median time to the next animation callback went from 21.5 to 22.5 ms on first use and from 14.6 to 14.0 ms on repeat. The first frame with both detailed types took 215–435 ms from the click, with generated cars visible during loading. One first pass had two longer frame intervals of 33.4 and 33.2 ms before both models were ready. The other two first passes, all repeats and the original runs stayed at or below 16.8 ms during the pan. These measurements cover one desktop GPU.
 
 **Checks.** The browser tests inspected every detailed car for bay fit, heading, colour and ground contact across the four lots. A separate footprint check found no overlaps between cars, buildings or lot edges. Delaying and breaking the sedan download preserved all 49 generated sedans. A fresh cinematic tour requested each model once and finished with both visible at Pole A after dark. A saved PNG credited both adaptations. The standalone export opened without network access.
+
+### Phase 2 roadside utilities
+
+The [utility records](../data/utilities.json) locate the southbound transformer at (−224.31, −79.64) ft and the northbound transformer at (197.75, 112.97) ft. Both are mounted on power poles. The [PDF audit](../SOURCE_DATA.md#roadside-utilities) checks all nine pole centres to within 0.01 ft of sheets 38–39. The largest difference across 18 repeated symbols was 0.059 ft. Those numbers describe agreement with the drawings. Field positions and heights remain unverified.
+
+The [street model](../src/utilities.ts) follows the dashed connections across Spring Cypress and along the northbound corner. It adds an inferred bend support, two extensions beyond clipped lines and six distant poles on each Spring Cypress approach. The first distant poles sit 75 ft beyond the approach starts to clear the east driveway. All 24 pole bases clear the modeled parking and access polygons. The 22 spans meet their mounting pins at all 176 wire ends. The four wires per span, sag, timber, insulators, crossarms and transformer details are [visual assumptions](../ASSUMPTIONS.md#roadside-detail). The [equipment trim](../src/streetDetails.ts) adds latches, tags and conduit at the recorded cabinets, plus meters and disconnects on two existing services and one proposed service. The plans and local photos did not establish an extra ground cabinet or hydrant. Google Maps returned no usable Street View panorama at the two points checked, so hydrants are omitted.
+
+**Desktop review.** [Channel](images/channel.jpg) shows the crossing span above the right side of the street. [WB stop](images/driver.jpg) shows the line rounding the northbound corner. The walk keeps the buttons and signals visible as the foreground mast passes. Review [close-up camera positions](../VISUAL_PLAN.md#roadside-utilities--december-23-2026) or open `visual-review/utility-lines/index.html` locally for the two layouts, Compare, low sun, night, the walk and the tour.
+
+| Channel at 1480 × 860 | Transfer (B) | Scene triangles | Calls | First draw range (ms) | Repeat (ms) | Frame p50 / p95 / max (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Green cabinet trial | 6,379,336 | 874,682 | 132 | 1,589–3,605 | 14.8 | 16.7 / 16.8 / 18.5 |
+| Plan-based utilities | 6,380,821 | 887,850 | 131 | 1,661–3,331 | 14.1 | 16.7 / 16.8 / 16.8 |
+
+Both builds used the [trial settings](#phase-2-green-cabinet-trial) on the same desktop with three fresh pages each. The similar frame intervals and overlapping startup ranges give no clear evidence of a speed change. Overview stayed at 681,152 triangles and 117 calls. The web build totals 23,055,220 bytes and standalone HTML totals 5,685,930 bytes.
+
+### Phase 2 green cabinet trial
+
+**Superseded.** This record describes the earlier local comparison only. The generated cabinet and captures remain under ignored `visual-review/` on the review machine.
+
+The trial transformer shares the street backdrop with the utility poles. Both photos show lines and poles along the corridor. Neither establishes a cabinet or hydrant here. The slab and cabinet are illustrative. No plan data changed.
+
+**Placement.** From Crosswalk the first position put the cabinet behind the far pedestrian post. A second position put it behind the nearer push button. At (−185, −92) plan ft, it sits between the posts. The mast briefly hides it about nine seconds into the walk. The 7 × 6 ft footprint lies 4.2 ft inside the shared grass boundary at its nearest point. The nearest modeled ramp and warning pad are 6.5 and 11.5 ft away. The nearest pedestal anchor is 8.2 ft away and Pole B is 15.4 ft away. These are horizontal distances from the slab edge checked against modeled geometry, with sheets 24, 26, 38 and 40 as visual references.
+
+**Initial visual assessment.** The green silhouette, light slab and small plate read from Channel. The latch, hinges and cooling fins show up close. A hypothetical 0.9 m hydrant at the same location projects to just 15–20 pixels in height along the walk, before occlusion. Defer a detailed hydrant. No Tripo job, download or credit use was needed. The account balance was not rechecked. The local comparison is in `visual-review/tripo/phase2/`.
+
+**Desktop comparison.** Chrome 159.0.8154.113, ANGLE Direct3D 11, i7-9700K and GTX 1060 6 GB. Both production builds used Proposed at Channel, dry daylight, 1480 × 860, scale 1, traffic and labels off.
+
+| Channel | Transfer (B) | Scene triangles | Calls | First draw range (ms) | Repeat (ms) | Frame p50 / p95 / max (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Before | 6,378,768 | 874,298 | 131 | 1,606–3,625 | 15.2 | 16.7 / 16.8 / 16.8 |
+| With transformer | 6,379,336 | 874,682 | 132 | 1,615–3,342 | 14.7 | 16.7 / 16.8 / 16.9 |
+
+Three fresh pages per build measured navigation through first scene submission. The transformer is present on the first street draw. Browser and driver caches can persist. The spread in startup times makes small differences inconclusive. Repeat is the median time from a settled redraw to the next animation callback. Frame intervals cover 120 fixed-camera redraws per page, with the worst maximum reported.
+
+The web build grew from 23,050,702 to 23,051,754 bytes and the offline HTML from 5,682,354 to 5,683,409 bytes. No extra resource requests were needed. Overview retained 681,152 triangles and 117 calls.

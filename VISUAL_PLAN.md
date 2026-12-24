@@ -52,6 +52,23 @@ Use **More → Aerial view** with Existing and labels off. Press and hold the US
 | Northeast | `102,1.6,-37,130,1,-46,1` |
 | Southeast | `112,1.6,32,155,1,39,1` |
 
+## Roadside utilities · December 23, 2026
+
+[Environmental Phase 2](docs/TRIPO_PLAN.md#phase-2-roadside-utilities) follows nine labeled power poles including two transformer poles. Check [Channel](docs/images/channel.jpg), [Crosswalk](docs/images/walk.jpg) and [WB stop](docs/images/driver.jpg). Switch between Existing, Proposed and Compare. Only the condition-specific equipment should change. Look for loose wires, blocked signals and any trace of the retired green ground cabinet. Check low sun and night, then follow the **Walk to island** turn at 8–10 seconds.
+
+For close inspection append `?view=Crosswalk&labels=off&pose=` and a pose below to the local URL. Use `NB+walk` for the east side and `Channel` for the controller. The local [comparison](docs/TRIPO_PLAN.md#phase-2-roadside-utilities) covers the walk every two seconds and ten tour frames.
+
+| Detail | Pose in metres and zoom |
+| --- | --- |
+| Southbound transformer | `-65,1.7,18,-68.37,8,24.27,1` |
+| Northbound transformer | `65,1.7,-29.8,60.27,8,-34.43,1` |
+| Northbound wire route | `99,1.7,-16,80,7,-25,1` |
+| Proposed service | `60,1.7,-29,59.65,1.6,-32.52,1` |
+| Existing meter, add `&layout=existing` | `62,1.7,-27,61.89,1.6,-30.04,1` |
+| Controller and battery | `10,1.7,-14.8,7.5,1.37,-18.2,1` |
+
+See the [plan references](SOURCE_DATA.md#roadside-utilities) and [placement assumptions](ASSUMPTIONS.md#roadside-detail).
+
 ## Desktop review
 
 Follow the [developer setup](README.md#for-developers) and [choose checks by change](README.md#choosing-checks). Keep visual review on desktop. For a local material or vehicle trial, compare the affected views. Run `npm run test:parking` when parking behavior changes. Use `npm run export` after packaging changes.

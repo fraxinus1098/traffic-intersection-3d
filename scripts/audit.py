@@ -138,6 +138,69 @@ def crossings(doc, out):
             *point((x0, 128)), *point((x1, -119)))).save(out/f'curbs-{sheet}.png')
 
 
+def utilities(doc, out, rows):
+    plan = json.loads((DATA/'utilities.json').read_text())
+    supports = {p['id']: p['xyFt'] for p in plan['poles'] + plan['inferredSupports']}
+    # The other sheets repeat only part of the run. On 26 and 27
+    # the generic PP circle supplies a centre, not transformer evidence.
+    repeats = {
+        24: {'sb-west': 316, 'sb-corner': 236, 'sb-south': 237},
+        26: {'sb-west': 299, 'sb-corner': 259, 'sb-south': 260},
+        40: {'sb-west': 291, 'sb-corner': 256, 'sb-south': 257},
+        25: {'nb-corner': 228, 'nb-verge': 221},
+        27: {'nb-corner': 408, 'nb-verge': 402},
+        41: {'nb-corner': 266, 'nb-verge': 259, 'nb-west-drive': 621,
+             'nb-east-drive': 619, 'nb-east': 624},
+    }
+    for sheet, (i, dx, dy) in {
+        **{s: (f[0], *f[2]) for s, f in FEATURES.items()},
+        38: (12, -51.6, -142.1), 39: (13, 724.8, -53.9),
+        40: (14, -51.6, -142.1), 41: (15, 724.2, -53.9),
+    }.items():
+        page = doc[i]
+        drawings = page.get_drawings()
+
+        def point(xy):
+            return 836.9-dx+xy[0]*1.8, 305.5-dy-xy[1]*1.8
+
+        circles = repeats.get(sheet, {p['id']: p['drawing'] for p in plan['poles']
+                                      if p['sheet'] == sheet})
+        for name, index in circles.items():
+            circle = drawings[index]
+            assert [item[0] for item in circle['items']] == ['c']*4
+            r = circle['rect']
+            error = math.dist(point(supports[name]), mean([r.tl, r.br]))/1.8
+            rows.writerow([sheet, f'shared/power-pole/{name}', round(error, 3)])
+            assert error < (.1 if sheet in repeats else .01), (sheet, name, error)
+        if sheet in repeats:
+            continue
+        ink = page.new_shape()
+        for route in plan['routes']:
+            if route['sheet'] != sheet:
+                continue
+            ends = []
+            for index in route['drawings']:
+                line = drawings[index]
+                assert line['dashes'] == '[ 4.8 4.8 ] 0'
+                for kind, a, b in line['items']:
+                    assert kind == 'l'
+                    ends.extend([a, b])
+            path = [point(supports[name]) for name in route['supports']]
+            # Off-sheet scenery continues past clipped dashed ends.
+            for name, xy in zip(route['supports'], path):
+                if not name.endswith('-extension'):
+                    assert min(math.dist(xy, p) for p in ends)/1.8 < .06, name
+            ink.draw_polyline(path)
+            ink.finish(closePath=False, width=.65, color=(.05, .49, .87))
+            for name, xy in zip(route['supports'], path):
+                ink.draw_circle(xy, 4)
+                ink.finish(width=.85, color=(.9, .1, .45) if name in circles else (1, .55, 0))
+        ink.commit()
+        a, b = ((-390, 160), (-120, -135)) if sheet == 38 else ((150, 182), (455, 45))
+        page.get_pixmap(matrix=pdf.Matrix(2, 2), clip=pdf.Rect(
+            *point(a), *point(b))).save(out/f'utilities-{sheet}.png')
+
+
 def audit():
     signals = json.loads((DATA/'signals.json').read_text())
     out = ROOT/'test-results'/'plans'
@@ -193,6 +256,7 @@ def audit():
                 *point((-287, 80) if sheet%2==0 else (106,112)), *point((-55, -115) if sheet%2==0 else (316,-90)))).save(out/f'{sheet}.png')
         crossings(doc, out)
         with pdf.open(DATA/'reference/SH249_Select_Sheets.pdf') as paint_doc:
+            utilities(paint_doc, out, rows)
             markings(paint_doc, out, rows)
     print('12 arm tips and 34 head symbols checked. See', out)
 

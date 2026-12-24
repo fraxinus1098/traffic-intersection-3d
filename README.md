@@ -64,7 +64,7 @@ At street level, follow the pavement joints across the intersection and watch th
 
 | File | How to use it |
 |---|---|
-| [Offline HTML viewer](https://fraxinus1098.github.io/traffic-intersection-3d/SH249.html) · about 5.68 MB | Right-click the link and choose **Save link as**. Double-click the saved file to open it in a WebGL 2 browser. The model, tour, photos and plan layers are included. |
+| [Offline HTML viewer](https://fraxinus1098.github.io/traffic-intersection-3d/SH249.html) · about 5.69 MB | Right-click the link and choose **Save link as**. Double-click the saved file to open it in a WebGL 2 browser. The model, tour, photos and plan layers are included. |
 | [Google Earth KMZ](https://fraxinus1098.github.io/traffic-intersection-3d/SH249.kmz) · 108 KB | Open in Google Earth Pro. Turn on one layout at a time to explore pavement markings and simplified signal locations. |
 | [Existing GLB](https://fraxinus1098.github.io/traffic-intersection-3d/existing.glb) · 15.64 MB · [Proposed GLB](https://fraxinus1098.github.io/traffic-intersection-3d/proposed.glb) · 18.17 MB | Open either static model in a 3D viewer that supports GLB. |
 

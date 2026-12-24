@@ -1,0 +1,25 @@
+{
+  "units": "ft",
+  "condition": "shared",
+  "poles": [
+    { "id": "sb-north", "sheet": 38, "drawing": 347, "symbol": "PP", "xyFt": [-298.81, 144.92] },
+    { "id": "sb-west", "sheet": 38, "drawing": 476, "symbol": "PP", "xyFt": [-285.97, -83.42] },
+    { "id": "sb-corner", "sheet": 38, "drawing": 401, "symbol": "PP/T", "xyFt": [-224.31, -79.64] },
+    { "id": "sb-south", "sheet": 38, "drawing": 402, "symbol": "PP", "xyFt": [-184.78, -98.92] },
+    { "id": "nb-corner", "sheet": 39, "drawing": 391, "symbol": "PP/T", "xyFt": [197.75, 112.97] },
+    { "id": "nb-verge", "sheet": 39, "drawing": 384, "symbol": "PP", "xyFt": [225.67, 85.08] },
+    { "id": "nb-west-drive", "sheet": 39, "drawing": 802, "symbol": "PP", "xyFt": [342.42, 84.08] },
+    { "id": "nb-east-drive", "sheet": 39, "drawing": 800, "symbol": "PP", "xyFt": [388.47, 89.58] },
+    { "id": "nb-east", "sheet": 39, "drawing": 805, "symbol": "PP", "xyFt": [433.03, 95.81] }
+  ],
+  "inferredSupports": [
+    { "id": "nb-bend", "xyFt": [274.67, 75.06] },
+    { "id": "nb-extension", "xyFt": [159, 177] },
+    { "id": "sb-extension", "xyFt": [-135, -127] }
+  ],
+  "routes": [
+    { "sheet": 38, "drawings": [482, 475, 474, 534], "supports": ["sb-west", "sb-corner", "sb-south", "sb-extension"] },
+    { "sheet": 38, "drawings": [472, 490], "supports": ["sb-north", "sb-corner"] },
+    { "sheet": 39, "drawings": [834, 588, 589, 833, 832, 831], "supports": ["nb-extension", "nb-corner", "nb-verge", "nb-bend", "nb-west-drive", "nb-east-drive", "nb-east"] }
+  ]
+}

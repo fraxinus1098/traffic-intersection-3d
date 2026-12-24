@@ -200,6 +200,24 @@ if '--pdf' in sys.argv:
     from audit import audit
     audit()
 
+utilities = read("utilities.json")
+assert utilities["units"] == "ft" and utilities["condition"] == "shared"
+poles = utilities["poles"]
+assert len(poles) == 9 and all(p["symbol"] in ("PP", "PP/T") for p in poles)
+assert {p["id"] for p in poles if p["symbol"] == "PP/T"} == {"sb-corner", "nb-corner"}
+assert {p["id"] for p in utilities["inferredSupports"]} == {
+    "sb-extension", "nb-extension", "nb-bend"}
+supports = poles + utilities["inferredSupports"]
+locations = {p["id"]: p["xyFt"] for p in supports}
+assert len(locations) == len(supports) == len(set(map(tuple, locations.values())))
+assert all(math.isfinite(x+y) for x, y in locations.values())
+assert {name for r in utilities["routes"] for name in r["supports"]} == locations.keys()
+for route in utilities["routes"]:
+    prefix = {38: "sb-", 39: "nb-"}[route["sheet"]]
+    assert route["drawings"] and len(route["supports"]) >= 2
+    assert all(name.startswith(prefix) for name in route["supports"])
+print("9 shared power poles including 2 transformers, 3 inferred supports OK")
+
 paint = read('paint.json')
 for sheet in [38,39,40,41]:
     condition = 'existing' if sheet<40 else 'proposed'
